@@ -1,0 +1,113 @@
+<style>
+.switch{display:none}.run.current{background:var(--hover);color:var(--ink);font-weight:600}.recHead{display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--line);padding:10px 21px;flex-wrap:wrap}.recHead b{font-size:15px;max-width:35vw}.modes{display:flex;background:var(--side);padding:3px;border-radius:10px}.modes button{font-size:13px;padding:6px 12px}.modes .on{background:white;box-shadow:var(--shadow);font-weight:600}.rInput{display:flex;align-items:baseline;gap:16px;padding:13px 24px;line-height:1.65;max-height:112px;overflow:auto;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.rInput small{flex:none}.recStage{display:grid;place-items:center;min-height:155px;overflow:auto}.graph{position:relative;flex:none}.innerGraph{width:1000px;height:420px;position:absolute;transform-origin:0 0}.recNode{display:block;text-align:left;white-space:normal;border-radius:16px;min-height:142px}.recNode p{font-size:13px;color:var(--mid);line-height:1.55;margin:10px 0;min-height:40px}.recNode:hover{background:white}.recNode .foot{color:var(--mid)}.recNode.live .foot,.recNode.ok .foot{color:var(--accent)}.recNode .icon{width:30px;height:30px}.recNode b{max-width:156px}.eventLine{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;border:1px solid var(--line);background:white;color:var(--accent);font-size:12px;box-shadow:var(--shadow)}.eventLine.hot{background:var(--accent);color:white}.report{padding-top:20px}.report h3{margin-top:26px}.report .row{flex-wrap:wrap}.report .entry{padding:12px 3px;align-items:flex-start;gap:12px}.report .entry small{flex:none;padding-top:3px}.report .entry button{margin-left:auto;flex:none;font-size:12px}.report p{white-space:pre-wrap;overflow-wrap:anywhere}.report .box{white-space:pre-wrap;overflow-wrap:anywhere}.report button.link{padding:3px 0;color:var(--accent);font-size:13px}.report .clip{max-width:100%}.report .entry div{min-width:0}.recHead button{font-size:13px}.recHead .crumb{color:var(--mid)}@media(max-width:800px){.recHead{padding:7px 10px;gap:5px}.recHead .crumb{display:none}.playbar{padding:9px}.rInput{padding:9px 14px}.recHead .chip{display:none}.report{padding-inline:16px}.playbar small{font-size:11px}}
+
+.recHead .chip{background:none;padding:0;color:var(--mid)}.recNode.ok .foot,.recNode.live .foot{color:#767982}.recNode.ok .state,.complete{color:#459465;font-weight:500}.recNode.ok{border-color:#e2e3e6}.recNode .foot svg{color:#999da5}.recNode .port{background:white;border:1.5px solid #b4b9c3}.recNode.live{border-color:#96abe3;box-shadow:0 0 0 3px #607fda10,0 5px 18px #3038510b}.recNode.live .state{color:#516dab}.recNode:hover,.recNode.mark{border-color:#aab4c6;box-shadow:0 4px 16px #39445a16}.recNode p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.eventLine{color:#737781;background:#ffffffed;padding:4px 6px}.eventLine.hot{background:#e9edfc;color:#465887;border-color:#cdd6f0}.recHead .replayButton{border:1px solid #e1e3e8;border-radius:20px;padding:7px 14px;background:linear-gradient(175deg,#fff,#f5f6f9);box-shadow:0 2px 5px #353d5210}.replayButton:hover{border-color:#bfc8dd}.recHead .metric{font-size:12px;color:#777c86;font-variant-numeric:tabular-nums}.meter{width:72px;height:4px;border-radius:4px;background:#e8ebf0;overflow:hidden}.meter div{height:100%;background:#8699ca}.playbar{width:min(620px,94%);padding:8px 14px;margin:0 auto 22px;display:flex;align-items:center;gap:7px;border-radius:40px;background:linear-gradient(165deg,#ffffffd9,#eef1f8a8 60%,#ffffffa6);border:1px solid #ffffffed;backdrop-filter:blur(16px) saturate(135%);box-shadow:0 8px 28px #24335713,0 1px 4px #23294514,inset 0 1px 1px white,inset 0 -1px 2px #8392ad21;position:relative;z-index:1}.playbar button{padding:7px;border-radius:50%;color:#394253}.playbar .mainPlay{background:white;box-shadow:0 2px 6px #1b2f5517;justify-content:center;width:34px;height:34px}.mainPlay svg{fill:currentColor;width:14px}.playbar button:hover{background:#dfe4ef}.playbar button:disabled{opacity:.32}.playbar small{font-variant-numeric:tabular-nums;color:#636b7d;min-width:50px;text-align:center}.playbar input{appearance:none;height:5px;background:linear-gradient(90deg,#7589b8,#96a9d5 var(--fill),#dce1eb var(--fill));border-radius:6px;flex:1;min-width:36px;cursor:pointer;margin:0 10px;box-shadow:inset 0 1px 2px #1c2b451c}.playbar input::-webkit-slider-thumb{appearance:none;width:22px;height:15px;border:1px solid #fff;border-radius:12px;box-shadow:0 1px 5px #20376845,inset 0 -2px 4px #c4ccdd88;background:linear-gradient(#fff,#f6f8fdef)}.playbar input::-moz-range-thumb{width:22px;height:15px;background:white;border:1px solid #dce2ed;border-radius:10px}.replaying{padding-bottom:90px}.replaying+.playbar{margin-top:-78px;flex:none}.playbar > button:last-child{margin-left:3px}.playbar > .prev > svg{transform:rotate(180deg)}.recHead .metric,.playbar{white-space:nowrap}#transfer{max-height:75vh;overflow:auto}#transfer p{white-space:pre-wrap;overflow-wrap:anywhere}.recNode{height:154px}.playbar input:focus-visible{outline-offset:6px}.recHead .replayButton .svg{width:15px}
+</style>
+<script>
+const cases=[
+ ['在手机上取消电脑正在执行的任务。如果提交取消和任务完成几乎同时发生，应该向用户展示什么？', '检查取消时机和任务状态。','提交后显示“取消中”，断网时保留“待确认”。','重复提交取消请求时，返回首次处理结果。','任务已完成时保留结果，取消请求未确认时显示“取消中”。'],
+ ['批量导出 10 份报告，其中 2 份失败。请设计反馈方式与重试规则。','需要区分批次状态和单份报告状态。','显示 8 份成功、2 份失败，并提供失败列表。','按报告 ID 去重，只重新提交失败的 2 份。','保留 8 份成功文件。只重试失败项，完成后刷新批次计数，避免重复下载。'],
+ ['同一账号在两台设备登录，一端退出时另一端应如何同步？','区分本机退出和全部设备退出。','为退出全部设备增加确认并提示影响范围。','撤销目标会话，其他设备下次请求时重新鉴权。','默认只退出本机。选择全部退出后，其他设备应在重新连接时返回登录页。']];
+const positions=[[-367,0],[0,-122],[0,122],[367,0]];
+let replay=false,marked=-1,current=null,liveRun=null,step=0,reading='graph',playTimer,detail=-1;
+function snapshot(s,r,content){
+ r.nodes=structuredClone(s.n);r.input=content[0];r.xy=r.nodes.map((_,i)=>s.A?.[i]||positions[i]||[367+(i-3)*322,0]);r.links=[[0,1],[0,2],[1,3],[2,3],...s.n.slice(4).map((_,i)=>[3+i,4+i])];r.events=[];
+ const push=(kind,i,text,to)=>r.events.push({kind,i,text,to});
+ push('提交任务',-1,r.input);push('开始',0,'读取全局任务，梳理边界条件。');
+ for(let i=0;i<r.nodes.length;i++){
+ const text=content[i+1]||`已根据上游成果完成「${r.nodes[i][0]}」的工作。`;
+ push('完成',i,text);
+ for(let [,j] of r.links.filter(a=>a[0]===i)){
+ push('传递',i,text,j);
+ if(r.links.filter(a=>a[1]===j).every(a=>a[0]<=i))push('开始',j,`接收全局任务与上游输出，${r.nodes[j][1]}。`);
+ }
+ }
+ r.limit=r.events.length-1;return r;
+}
+sets.forEach((s,j)=>s.runs.forEach((r,k)=>snapshot(s,r,j?[s.name+'示例评审任务']:cases[k])));
+function record(i,k){stopPlay();replay=false;marked=-1;current=sets[i].runs[k];sets[i].open=true;step=current.limit;reading='graph';detail=-1;recordView()}
+function leaveRecord(){hideOverview();replay=false;marked=-1;current=null;stopPlay()}
+function stream(){return current.events.slice(0,step+1)}
+function statusAt(i){let e=stream().filter(e=>e.i===i&&e.kind!=='传递').at(-1);return e?.kind==='完成'?'已完成':current.stopped&&step===current.limit?'已停止':e?'运行中':'等待中'}
+function handoff(e){let n=current.nodes;return e.i<0?'提交任务':n[e.i][0]+(e.to!=null?' → '+n[e.to][0]:' '+e.kind)}
+function recordView(){
+ hideOverview();
+ let r=current,s=sets.find(x=>x.runs.includes(r)),e=r.events[step];side();$('tabs').innerHTML='';$('tabs').style.display='none';
+ all('#tree .selected').forEach(el=>el.classList.remove('selected'));
+ let done=r.nodes.filter((_,i)=>statusAt(i)==='已完成').length;
+ let status=r.stopped?'已停止':r.done?'<span class=complete>已完成</span>':'运行中';
+ let info=replay?'回放中':status;
+ let controls=r.done&&detail<0&&reading==='graph'&&!replay?btn('play','回放','enterReplay()','replayButton'):'';
+ let meter=liveRun===r?`<div class=meter><div style="width:${100*done/r.nodes.length}%"></div></div>`:'';
+ $('view').innerHTML=`<div class=recHead>${nav()}${btn('flow',esc(s.name),`pick(${sets.indexOf(s)})`,'crumb','返回流水线模板')}<b class=clip>${esc(r.name)}</b><span id=recStatus class=chip>${info}</span>${meter}<span class=metric id=metric>${done} / ${r.nodes.length}</span><i></i>${controls}<div class=modes>${['画布','文字复盘'].map((label,i)=>btn(i?'doc':'flow',label,`viewMode(${i})`,(reading==='text')===!!i?'on':'')).join('')}</div>${liveRun===r?btn('stop','停止','stopRun()','primary'):''}</div><div class=rInput><small>本次输入</small><div>${esc(r.input)}</div></div>`;
+ if(detail>=0||reading==='text')return writeReport();
+ $('view').insertAdjacentHTML('beforeend',`<div class="stage recStage ${replay?'replaying':''}" id=recStage><div class=graph id=graph></div></div>`);
+ if(replay&&r.done){
+ $('view').insertAdjacentHTML('beforeend',`<div class=playbar>${btn('right','','seek(step-1)','prev','上一步')}${btn('play','','togglePlay()','mainPlay','播放')}${btn('right','','seek(step+1)','next','下一步')}<input data-track="${track}" aria-label="回放进度" type=range min=0 max=${r.limit} value=${step} oninput="seek(+this.value)"><small id=counter></small><div class=trackChoice>${trackMenu()}</div>${btn('close','','exitReplay()','','退出回放')}</div>`);
+ updateReplay();
+ }else drawRecord();
+}
+icons.close='M6 6l12 12M6 18L18 6';icons.pause='M8 5h2v14H8zM14 5h2v14h-2z';
+function updateReplay(redraw=true){
+ const bar=document.querySelector('.playbar');if(!bar)return;
+ const slider=bar.querySelector('input'),play=bar.querySelector('.mainPlay');
+ slider.value=step;slider.style.setProperty('--fill',100*step/current.limit+'%');
+ play.innerHTML=ic(playTimer?'pause':'play');play.title=playTimer?'暂停':'播放';
+ bar.querySelector('.prev').disabled=step===0;bar.querySelector('.next').disabled=step===current.limit;
+ $('counter').textContent=`${step+1} / ${current.limit+1}`;
+ $('metric').textContent=`${current.nodes.filter((_,i)=>statusAt(i)==='已完成').length} / ${current.nodes.length}`;
+ $('recStatus').textContent=playTimer?'回放中':step===current.limit?'回放结束':'已暂停';if(redraw){hideOverview();drawRecord()}
+}
+function enterReplay(){if(!current?.done)return;replay=true;marked=-1;step=0;recordView();togglePlay()}
+function exitReplay(){stopPlay();replay=false;marked=-1;step=current.limit;recordView()}
+function transfer(i){let e=current.events[i];if(replay)seek(i);show(handoff(e),`<p>${esc(e.text)}</p>`)}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&replay&&!$('modal').open&&!e.defaultPrevented)exitReplay()});
+function drawRecord(){if(!$('graph'))return;let r=current,pts=r.xy,xx=pts.map(v=>v[0]),yy=pts.map(v=>v[1]),xmin=Math.min(...xx)-149,ymin=Math.min(...yy)-110,W=Math.max(...xx)-xmin+149,H=Math.max(...yy)-ymin+110;
+ let scale=Math.max(.52,Math.min(1.13,$('recStage').clientWidth/W,($('recStage').clientHeight-(replay?90:0))/H));let box=$('graph');box.style.width=W*scale+'px';box.style.height=H*scale+'px';let tags='';
+ let path=r.links.map(([a,b])=>{let x=xx[a]-xmin+118,y=yy[a]-ymin,u=xx[b]-xmin-118,v=yy[b]-ymin,m=(x+u)/2;let idx=r.events.findIndex(e=>e.i===a&&e.to===b);let hot=replay?idx===step:idx===marked;let color=hot?'#859aca':idx<=step?'#b4bbc7':'#dce0e6';if(idx<=step)tags+=`<button title="查看交接内容" class="eventLine ${hot?'hot':''}" style="left:${m}px;top:${(y+v)/2}px" onclick="transfer(${idx})">第 ${idx+1} 步</button>`;return `<path d="M${x} ${y} C${m+14} ${y} ${m-14} ${v} ${u} ${v}" fill=none stroke="${color}" stroke-width=1.8 ${hot?'class=pulse':''}/>`}).join('');
+ const html=`<div class=innerGraph style="width:${W}px;height:${H}px;transform:scale(${scale})"><svg width=${W} height=${H}>${path}</svg>`+r.nodes.map((n,i)=>{let state=statusAt(i),result=stream().find(e=>e.i===i&&e.kind==='完成');return `<button class="node recNode ${r.events[replay?step:marked]?.i===i?'mark':''} ${state==='已完成'?'ok':state==='运行中'?'live':''}" style="${tint(i)};left:${xx[i]-xmin}px;top:${yy[i]-ymin}px" aria-label="${esc(n[0])}，${state}" onclick="if(event.detail<2)overview(${i})" ondblclick="inspectNode(${i})" onkeydown="if(event.key==='Enter'){event.preventDefault();inspectNode(${i})}"><div class=row><span class=icon>${ic(n[2])}</span><b class=clip>${esc(n[0])}</b></div><p>${esc(result?.text||n[1])}</p><div class=foot>Codex<i></i><span class=state>${state}</span>${ic('right')}</div>${i?'<span class=port></span>':''}${i<r.nodes.length-1?'<span class="port out"></span>':''}</button>`}).join('')+tags+'</div>';
+ // Reuse the buttons while events arrive so a second click still lands on the same node.
+ if(!box.firstElementChild){box.innerHTML=html;return}
+ const tmp=document.createElement('template');tmp.innerHTML=html;
+ const fresh=tmp.content.firstElementChild,inner=box.firstElementChild;
+ inner.style.cssText=fresh.style.cssText;
+ inner.firstElementChild.replaceWith(fresh.firstElementChild);
+ const newNodes=fresh.querySelectorAll('.recNode');
+ inner.querySelectorAll('.recNode').forEach((node,i)=>{
+  const src=newNodes[i];
+  const focused=node.classList.contains('focus');
+  node.className=src.className;if(focused)node.classList.add('focus');
+  node.style.cssText=src.style.cssText;
+  node.setAttribute('aria-label',src.getAttribute('aria-label'));
+  for(const selector of ['p','.state']){
+   const value=src.querySelector(selector).textContent;
+   if(node.querySelector(selector).textContent!==value)node.querySelector(selector).textContent=value;
+  }
+ });
+ inner.querySelectorAll('.eventLine').forEach(el=>el.remove());
+ inner.append(...fresh.querySelectorAll('.eventLine'));
+}
+function inspectNode(i){stopPlay();detail=i;recordView()}
+function writeReport(){let r=current,n=r.nodes[detail],arr=stream(),out=arr.find(e=>e.i===(n?detail:r.nodes.length-1)&&e.kind==='完成');let rows=arr.map((e,i)=>n&&e.i!==detail&&e.to!==detail?'':`<div class=entry><small>${String(i+1).padStart(2,'0')}</small><div><b>${esc(handoff(e))}</b><p>${esc(e.text)}</p></div>${btn('flow','定位',`locate(${i})`)}</div>`).join('');
+ let deliveries=arr.filter(e=>e.kind==='传递').length,completed=r.nodes.filter((_,i)=>statusAt(i)==='已完成').length;
+ $('view').insertAdjacentHTML('beforeend',`<article class="page report">${n?btn('right','返回记录','inspectNode(-1)','link') : ''}<div class=row><h2>${esc(n?n[0]:'执行摘要')}</h2><small>第 ${step+1} 步</small><i></i>${step<r.limit?btn('clock','查看完整记录','detail=-1;exitReplay()'):''}</div>${n?`<h3>运行时的角色指令</h3><p>${esc(n[3])}</p>`:`<p>已完成 ${completed} 个节点，共交接 ${deliveries} 次。${arr.some(e=>e.i===2&&e.kind==='开始')?esc(r.nodes[1][0]+'与'+r.nodes[2][0]+'并行处理，'+r.nodes[3][0]+'需要两路结果。'):''}</p>`}<h3>${n?'节点输出':'最终结论'}</h3><div class=box>${esc(out?.text||'当前步骤尚未产生结果。')}</div><h3>${n?'收到与发出的消息':'按顺序查看交互'}</h3>${rows||'<p>该节点尚未收到输入。</p>'}</article>`)}
+function stopPlay(){clearInterval(playTimer);playTimer=null}
+function viewMode(i){stopPlay();if(replay){replay=false;step=current.limit}marked=-1;reading=i?'text':'graph';detail=-1;recordView()}
+function locate(i){reading='graph';detail=-1;marked=i;if(replay)step=i;recordView()}
+function seek(i){if(!replay||!current.done)return;stopPlay();step=Math.max(0,Math.min(current.limit,i));updateReplay()}
+function togglePlay(){if(!replay||!current.done)return;if(playTimer){stopPlay();return updateReplay()}if(step===current.limit)step=0;playTimer=setInterval(()=>{step++;if(step>=current.limit)stopPlay();updateReplay()},1350);updateReplay()}
+function simulate(){if(active)return toast('已有模拟正在执行');if(!p.task.trim())return toast('请输入任务');let r=snapshot(p,{name:p.task,time:'运行中'},[p.task,'已拆解任务范围与边界。','确认关键操作并提供状态反馈。','检查并发、重试和异常处理。','汇总交互与技术建议，生成验收清单。']);r.limit=0;p.runs.unshift(r);active=true;liveRun=r;record(pid,0);timer=setInterval(()=>{let follow=current===r&&step===r.limit&&!playTimer;r.limit++;if(r.limit===r.events.length-1)return finishSim(true);if(follow){step++;refreshLive()}},1100)}
+function refreshLive(){
+ if(reading!=='graph'||detail>=0||!$('graph')){
+   const y=document.querySelector('.report')?.scrollTop||0;recordView();if(document.querySelector('.report'))document.querySelector('.report').scrollTop=y;return;
+ }
+ const done=current.nodes.filter((_,i)=>statusAt(i)==='已完成').length;
+ $('metric').textContent=done+' / '+current.nodes.length;
+ const meter=document.querySelector('.meter div');if(meter)meter.style.width=100*done/current.nodes.length+'%';
+ const visible=all('.recNode').findIndex(el=>el.classList.contains('focus'));
+ drawRecord();if(visible>=0)overview(visible);
+}
+function finishSim(done=false){clearInterval(timer);let r=liveRun;if(!r)return;r.done=done;r.stopped=!done;r.time=done?'刚刚':'已停止';active=false;liveRun=null;if(current===r&&done&&step===r.limit-1)step++;current?recordView():render()}
+window.addEventListener('resize',drawRecord);
+</script>
+

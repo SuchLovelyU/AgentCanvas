@@ -1,0 +1,105 @@
+<style>
+.glass{--deep:#37404a;--halo:#a2abba}
+.playbar [data-track="ink"]{--start:#2e3239;--end:#676c73;--tint:#dadde1}
+.playbar [data-track="ocean"]{--start:#036fcf;--end:#36aef1;--tint:#c2e7ff}
+.playbar [data-track="sun"]{--start:#db6640;--end:#f1a668;--tint:#ffdbb9}
+.trackChoice{position:relative;display:flex;align-items:center}
+.trackSample{display:block;width:16px;height:16px;border-radius:50%;border:1px solid #fff;background:linear-gradient(130deg,var(--start),var(--end));box-shadow:0 0 0 1px #0001,inset 0 2px 3px #fff6}
+#palette{position:absolute;bottom:calc(100% + 17px);right:0;padding:5px;min-width:126px;background:#fffffff7;border:1px solid #e5e6e8;border-radius:14px;box-shadow:0 6px 24px #26384b19}
+#palette button{width:100%;border-radius:9px;padding:9px;font-size:13px;margin:0}
+#palette button:hover{background:#f1f2f4}
+#palette button svg{width:14px;height:14px}
+/* Stationary highlights and two inner rims, with no per-frame refraction pass. */
+.glass .stage .node,.glass .playbar,.glass .stage .tool,.glass .stage .composer,.glass .recHead .replayButton {
+ --ambient:0 10px 26px -8px #24385923,0 2px 4px #2131530c;
+ --rim:inset 1px 1px 1px #fff,inset -1px -1px 1px #ffffffb5,inset 0 -3px 5px #364b7212,inset 0 0 13px #ffffff98;
+ background:radial-gradient(ellipse 85% 66% at 6% -12%,#fff9,transparent),linear-gradient(142deg,#ffffffa8,#ffffff58 46%,#ffffff8a 86%,#ffffffc4);
+ border:1px solid #ffffffac;
+ box-shadow:var(--rim),var(--ambient),0 0 0 1px #394c750e;
+ backdrop-filter:blur(9px) saturate(138%);
+}
+.glass .stage .node {border-radius:22px;color:#202433;--shine:color-mix(in srgb,var(--hue) 18%,transparent)}
+.glass .node:before,.glass .playbar:before,.glass .composer:before {
+ content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1.5px;
+ background:linear-gradient(139deg,#fff 4%,#ffffff30 23%,var(--shine,#9ba7cd34) 36%,#fff 49%,#ffffff21 63%,#ffffff8c 82%,#fff);
+ mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);mask-composite:exclude;
+}
+.glass .stage .node:hover,.glass .stage .node.focus,.glass .stage .node.mark{box-shadow:var(--rim),0 0 0 1.5px #7784a44d,0 11px 28px -10px #29395745}
+.glass .stage .node.live{box-shadow:var(--rim),0 0 0 1px #7495d5aa,0 0 0 4px #8599d51a,var(--ambient)}
+.glass .node .port{width:10px;height:10px;margin-top:-5px;background:#fff;border:1.5px solid #aeb5c4;box-shadow:0 0 0 2px #ffffff9c}
+.glass .stage .node .icon{width:34px;height:34px;border-radius:12px;background:linear-gradient(143deg,#fffe,transparent 70%),color-mix(in srgb,var(--hue) 17%,white);box-shadow:inset 0 1px 1px white,inset 0 -1px 2px var(--shine),0 1px 2px #2634480c}
+.glass .node p,.glass .node .details{color:#565c6d}.glass .node .foot{color:#686f7f;border-top-color:#6a76981e}
+.glass .node.ok .state,.glass .complete{color:#36865c}
+.glass .node .foot .svg{color:#7d8390}
+.glass .recNode .foot{gap:6px}
+.glass .eventLine{background:#ffffffbd;border:1px solid #fff;color:#626b7a;border-radius:18px;box-shadow:0 2px 5px #39497112}
+.glass .eventLine:hover,.glass .eventLine.hot{background:#fff;color:var(--deep);box-shadow:0 0 0 1px var(--halo)}
+.glass .stage .tool,.glass .stage .composer{background:linear-gradient(155deg,#ffffffcf,#ffffff94);backdrop-filter:blur(14px)}
+.glass .stage .tool{border-radius:20px;padding-inline:7px}
+.glass .stage .composer{border-radius:24px}
+.glass .stage .tool button:hover{background:#ffffffc4;border-radius:18px}
+.glass .recHead .replayButton{background:linear-gradient(#fff,#f6f6f6);color:var(--deep);box-shadow:var(--rim),0 0 0 1px #26314d12;backdrop-filter:none}
+.glass .recHead .replayButton:hover{outline:1px solid var(--halo)}
+.glass .playbar{padding:9px 13px;gap:7px;--ambient:0 9px 27px -9px #24334429,0 2px 6px #313a5612;background:linear-gradient(170deg,#ffffffdf,#f1f2f39e 57%,#ffffffd6);backdrop-filter:blur(14px)}
+.glass .playbar button{color:#42454a}.glass .playbar button:hover{background:#fff}
+.glass .playbar .mainPlay{background:white;box-shadow:0 2px 7px #17202b1a,inset 0 -1px 3px #282d3310}
+.glass .playbar .mainPlay svg{width:12px;height:12px}
+.glass .playbar input{height:5px;box-shadow:inset 0 1px 1px #0001,0 1px 1px #fff;background:linear-gradient(90deg,var(--start),var(--end)) left center/var(--fill) 100% no-repeat,#dbdde0}
+.glass .playbar input::-webkit-slider-thumb{height:18px;width:27px;border:1px solid white;background:linear-gradient(160deg,white 12%,#ffffffd9 52%,var(--tint));box-shadow:0 1px 4px #16212f3b,inset 0 1px 1px white,inset 0 -2px 3px #19252d13}
+.glass .playbar input::-moz-range-thumb{background:linear-gradient(160deg,white 12%,#ffffffd9 52%,var(--tint))}
+.glass .meter div{background:#626970}
+.glass .stage .node:is(.focus,.mark){--shine:#8c9ade5c}
+.glass .pop{border:1px solid white;border-radius:18px;box-shadow:0 12px 36px #1f344e21,0 0 0 1px #2437580d;background:#fffffff5}
+.historySummary {position:absolute;z-index:3;width:min(264px,95%);max-height:95%;padding:15px 17px;overflow:hidden;overflow-wrap:anywhere}
+.historySummary .row{gap:8px}.historySummary .row small{white-space:nowrap}
+.historySummary p{font-size:13px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.historySummary dl{border-top:1px solid #273a5512;margin:0;padding-top:9px;display:grid;grid-template-columns:46px auto;gap:5px;font-size:12px}
+.historySummary dt{color:var(--sub)}.historySummary dd{margin:0;color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glass .stage .node::after{content:'';pointer-events:none;position:absolute;inset:2px;border-radius:19px;box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #ffffff9c;background:radial-gradient(ellipse 30% 4px at 80% 100%,#fff9,transparent),radial-gradient(ellipse 40% 7px at 25% 0,#fffa,transparent)}
+.glass .pop{backdrop-filter:blur(12px);background:linear-gradient(135deg,#fffffff7,#ffffffdf)}
+/* Graceful fallback while navigating larger graphs. */
+.glass.steering .stage .node,.glass .stage:has(.node:nth-of-type(13)) .node{backdrop-filter:none;background:linear-gradient(150deg,#fffffff5,#ffffffc4)}
+@media(prefers-reduced-transparency:reduce){.glass .stage .node,.glass .playbar,.glass .stage .tool,.glass .stage .composer{backdrop-filter:none;background:#fcfcff}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+</style>
+<script>
+document.body.classList.add('glass');
+const trackColors={ink:'石墨',ocean:'海蓝',sun:'琥珀'};
+let track='ink';
+try{const saved=localStorage.getItem('agentcanvas.replayTrack');if(Object.hasOwn(trackColors,saved))track=saved}catch{}
+function trackMenu(){
+ const items=Object.entries(trackColors).map(([id,name])=>`<button onclick="setTrack('${id}')"><span data-track="${id}" class=trackSample></span>${name}<i></i>${track===id?ic('check'):''}</button>`).join('');
+ return `<button aria-label="进度条配色" title="进度条配色" aria-expanded="false" onclick="togglePalette()"><span data-track="${track}" class=trackSample></span></button><div id=palette hidden>${items}</div>`;
+}
+function togglePalette(show){const menu=$('palette');if(!menu)return;show=show??menu.hidden;menu.hidden=!show;menu.previousElementSibling.setAttribute('aria-expanded',String(show))}
+function setTrack(id){track=id;document.querySelector('.playbar input').dataset.track=id;document.querySelector('.trackChoice').innerHTML=trackMenu();try{localStorage.setItem('agentcanvas.replayTrack',track)}catch{}}
+let relaxTimer;
+function steering(){document.body.classList.add('steering');clearTimeout(relaxTimer);relaxTimer=setTimeout(()=>document.body.classList.remove('steering'),150)}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest(".trackChoice"))togglePalette(false);
+ if(!e.target.closest('.recNode'))hideOverview();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if($('palette')&&!$('palette').hidden){togglePalette(false);e.stopImmediatePropagation()}
+ else if($('historySummary')){hideOverview();e.stopImmediatePropagation()}
+},true);
+function hideOverview(){
+ $('historySummary')?.remove();document.querySelector('.recNode.focus')?.classList.remove('focus');
+}
+function overview(index){
+ if(playTimer){stopPlay();updateReplay(false)}
+ hideOverview();
+ const node=all('.recNode')[index];if(!node)return;
+ const r=current, item=r.nodes[index],events=stream(),output=events.find(e=>e.i===index&&e.kind==='完成');
+ const peers=k=>r.links.filter(pair=>pair[k]===index).map(pair=>r.nodes[pair[1-k]][0]).join('、')||(k?'全局任务':'最终结果');
+ const pop=document.createElement('div');pop.id='historySummary';pop.className='pop historySummary';pop.setAttribute('role','tooltip');
+ const state=statusAt(index);
+ pop.innerHTML=`<div class=row><b class=clip>${esc(item[0])}</b><i></i><small class="${state==='已完成'?'complete':''}">${state}</small></div><p>${esc(output?.text||item[1])}</p><dl><dt>上游</dt><dd>${esc(peers(1))}</dd><dt>下游</dt><dd>${esc(peers(0))}</dd><dt>消息</dt><dd>收到 ${events.filter(e=>e.to===index).length} 条　发出 ${events.filter(e=>e.i===index&&e.to!=null).length} 条</dd></dl>`;
+ node.classList.add('focus');
+ placeOverview(node,pop,$('recStage'));
+}
+window.addEventListener('resize',hideOverview);
+theme('A');record(0,0);
+document.addEventListener('scroll',hideOverview,true);
+</script>
