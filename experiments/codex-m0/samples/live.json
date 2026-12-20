@@ -1,0 +1,302 @@
+{
+  "events": [
+    {
+      "node": "A",
+      "event": "newThread",
+      "ms": 2121
+    },
+    {
+      "node": "A",
+      "event": "started",
+      "ms": 2370
+    },
+    {
+      "node": "A",
+      "event": "firstDelta",
+      "ms": 5962
+    },
+    {
+      "node": "A",
+      "event": "message",
+      "ms": 7058
+    },
+    {
+      "node": "A",
+      "event": "usage",
+      "ms": 7115
+    },
+    {
+      "node": "A",
+      "event": "completed",
+      "ms": 7152
+    },
+    {
+      "node": "A",
+      "event": "closed",
+      "ms": 7170
+    },
+    {
+      "node": "A",
+      "event": "verified",
+      "ms": 7170
+    },
+    {
+      "node": "B",
+      "event": "newThread",
+      "ms": 7372
+    },
+    {
+      "node": "C",
+      "event": "newThread",
+      "ms": 7373
+    },
+    {
+      "node": "B",
+      "event": "started",
+      "ms": 7388
+    },
+    {
+      "node": "C",
+      "event": "started",
+      "ms": 7389
+    },
+    {
+      "node": "C",
+      "event": "firstDelta",
+      "ms": 10062
+    },
+    {
+      "node": "C",
+      "event": "message",
+      "ms": 11068
+    },
+    {
+      "node": "C",
+      "event": "usage",
+      "ms": 11069
+    },
+    {
+      "node": "C",
+      "event": "completed",
+      "ms": 11075
+    },
+    {
+      "node": "C",
+      "event": "closed",
+      "ms": 11102
+    },
+    {
+      "node": "C",
+      "event": "verified",
+      "ms": 11103
+    },
+    {
+      "node": "B",
+      "event": "firstDelta",
+      "ms": 14021
+    },
+    {
+      "node": "B",
+      "event": "message",
+      "ms": 15298
+    },
+    {
+      "node": "B",
+      "event": "usage",
+      "ms": 15300
+    },
+    {
+      "node": "B",
+      "event": "completed",
+      "ms": 15306
+    },
+    {
+      "node": "B",
+      "event": "closed",
+      "ms": 15331
+    },
+    {
+      "node": "B",
+      "event": "verified",
+      "ms": 15332
+    },
+    {
+      "node": "D",
+      "event": "newThread",
+      "ms": 15493
+    },
+    {
+      "node": "D",
+      "event": "started",
+      "ms": 15506
+    },
+    {
+      "node": "D",
+      "event": "firstDelta",
+      "ms": 22802
+    },
+    {
+      "node": "D",
+      "event": "message",
+      "ms": 24289
+    },
+    {
+      "node": "D",
+      "event": "usage",
+      "ms": 24404
+    },
+    {
+      "node": "D",
+      "event": "completed",
+      "ms": 24410
+    },
+    {
+      "node": "D",
+      "event": "closed",
+      "ms": 24434
+    },
+    {
+      "node": "D",
+      "event": "verified",
+      "ms": 24435
+    },
+    {
+      "node": "resume",
+      "event": "resumed",
+      "ms": 24837
+    },
+    {
+      "node": "resume",
+      "event": "started",
+      "ms": 24886
+    },
+    {
+      "node": "resume",
+      "event": "firstDelta",
+      "ms": 28136
+    },
+    {
+      "node": "resume",
+      "event": "message",
+      "ms": 28229
+    },
+    {
+      "node": "resume",
+      "event": "usage",
+      "ms": 28284
+    },
+    {
+      "node": "resume",
+      "event": "completed",
+      "ms": 28312
+    },
+    {
+      "node": "resume",
+      "event": "closed",
+      "ms": 28330
+    },
+    {
+      "node": "resume",
+      "event": "verified",
+      "ms": 28331
+    },
+    {
+      "node": "cancel",
+      "event": "newThread",
+      "ms": 28492
+    },
+    {
+      "node": "cancel",
+      "event": "started",
+      "ms": 28506
+    },
+    {
+      "node": "cancel",
+      "event": "firstDelta",
+      "ms": 36044
+    },
+    {
+      "node": "cancel",
+      "event": "interruptSent",
+      "ms": 36044
+    },
+    {
+      "node": "cancel",
+      "event": "interruptAck",
+      "ms": 36046
+    },
+    {
+      "node": "cancel",
+      "event": "interrupted",
+      "ms": 36046
+    },
+    {
+      "node": "cancel",
+      "event": "closed",
+      "ms": 36061
+    }
+  ],
+  "results": {
+    "policy": {
+      "insideRead": true,
+      "outsideRead": true,
+      "writeExit": 1
+    },
+    "A": {
+      "deltas": 64,
+      "usage": {
+        "input": 5820,
+        "cached": 0,
+        "output": 68,
+        "total": 5888
+      }
+    },
+    "C": {
+      "deltas": 63,
+      "usage": {
+        "input": 5886,
+        "cached": 0,
+        "output": 68,
+        "total": 5954
+      }
+    },
+    "B": {
+      "deltas": 70,
+      "usage": {
+        "input": 5887,
+        "cached": 0,
+        "output": 74,
+        "total": 5961
+      }
+    },
+    "D": {
+      "deltas": 79,
+      "usage": {
+        "input": 5968,
+        "cached": 0,
+        "output": 83,
+        "total": 6051
+      }
+    },
+    "overlapMs": 3686,
+    "resume": {
+      "deltas": 4,
+      "usage": {
+        "input": 5911,
+        "cached": 2342,
+        "output": 8,
+        "total": 5919
+      }
+    },
+    "cancel": {
+      "deltas": 2,
+      "usage": null
+    }
+  },
+  "answers": {
+    "A": "A-4149a6e2\n需求：并发发生时，以服务端首次确认的终态为准，仅反馈一次。\n边界一：取消先生效，提示“任务已取消”。\n边界二：自然完成先生效，提示“任务已完成，取消未生效”。",
+    "C": "C-02d42946\nA-4149a6e2\n\n服务端原子更新终态，先确认者生效。按任务ID幂等去重，仅反馈一次。\n取消优先：“任务已取消”。\n完成优先：“任务已完成，取消未生效”。",
+    "B": "B-46aa43d3\nA-4149a6e2\n\n以服务端首次确认的终态为准，仅提示一次。取消先生效，显示“任务已取消”；自然完成先生效，显示“任务已完成，取消未生效”。提交后禁用取消按钮，防止重复误触。",
+    "D": "B-46aa43d3\nC-02d42946\n\n1. 任务即将完成时点击取消，服务端先确认取消，仅提示一次“任务已取消”。\n2. 同时触发取消与完成，服务端先确认完成，仅提示一次“任务已完成，取消未生效”。\n\n两种情况下提交后均禁用取消按钮。"
+  }
+}
