@@ -1,3 +1,6 @@
+import type { NodeRun } from '@agentcanvas/engine';
+import type { RecordView } from '../shared/records';
+import { status, duration, outcome } from './events';
 import { useState, useRef, useEffect } from 'react';
 import {
   ReactFlow,
@@ -24,10 +27,12 @@ import {
 import { Avatar } from './ui';
 import type { Pipeline, Role } from '../shared/model';
 import { duplicate, insert, remove, validate, label, type Edit, type Point } from '../shared/graph';
-type CardNode = Node<Role & { index: number }, 'card'>;
+type CardNode = Node<Role & { index: number; result?: NodeRun }, 'card'>;
 function Card({ data, selected }: NodeProps<CardNode>) {
+  const result = data.result;
+  const attempt = result?.attempts.at(-1);
   return (
-    <div className={'card glass ' + (selected ? 'chosen' : '')}>
+    <div className={'card glass ' + (result?.status ?? '') + ' ' + (selected ? 'chosen' : '')}>
       <Handle type="target" position={Position.Left} />
       <div className="row">
         <Avatar icon={data.icon} />
@@ -35,12 +40,16 @@ function Card({ data, selected }: NodeProps<CardNode>) {
         <i />
         <small>{String(data.index + 1).padStart(2, '0')}</small>
       </div>
-      <p className="clip">{data.summary}</p>
+      <p className="clip">
+        {attempt?.result?.type === 'failed'
+          ? '模拟执行失败'
+          : (outcome(attempt)?.split('\n')[1] ?? outcome(attempt) ?? data.summary)}
+      </p>
       <div className="row foot">
         <Terminal size={14} />
         模拟 Worker
         <i />
-        待执行
+        <span>{result ? status[result.status] : '待执行'}</span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -50,6 +59,7 @@ const nodeTypes = { card: Card };
 
 type Props = {
   flow: Pipeline;
+  record?: RecordView;
   edit: Edit;
   open?: (id: string) => void;
   onDelete?: (ids: string[]) => void;
@@ -62,7 +72,7 @@ export function Canvas(props: Props) {
     </ReactFlowProvider>
   );
 }
-function Board({ flow, edit, open, onDelete }: Props) {
+function Board({ flow, edit, open, onDelete, record }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const rf = useReactFlow();
   const { zoom } = useViewport();
@@ -75,7 +85,7 @@ function Board({ flow, edit, open, onDelete }: Props) {
     type: 'card',
     position: flow.positions[n.id]!,
     selected: selected.includes(n.id),
-    data: { ...n, index },
+    data: { ...n, index, result: record?.run.nodes[index] },
   }));
   const current = flow.nodes.find((n) => n.id === popup?.id);
   const edge = popup?.edge === undefined ? undefined : flow.edges[popup.edge];
@@ -83,7 +93,12 @@ function Board({ flow, edit, open, onDelete }: Props) {
     show(undefined);
     warn('');
   }
+  const attempt = record?.run.nodes.find((n) => n.nodeId === current?.id)?.attempts.at(-1);
+  const transfers = record?.run.nodes
+    .find((n) => n.nodeId === edge?.to)
+    ?.attempts.flatMap((a) => a.command.input.upstream.filter((u) => u.nodeId === edge?.from));
   function del(ids: string[]) {
+    if (record) return;
     if (edge)
       edit((d) => {
         d.edges.splice(popup!.edge!, 1);
@@ -93,6 +108,7 @@ function Board({ flow, edit, open, onDelete }: Props) {
     close();
   }
   function copy(ids: string[]) {
+    if (record) return;
     edit((d) => duplicate(d, ids));
     close();
   }
@@ -126,9 +142,10 @@ function Board({ flow, edit, open, onDelete }: Props) {
     });
     resize.observe(area.current!);
     return () => resize.disconnect();
-  }, [rf, !!flow.view]);
+  }, [rf, !!flow.view, flow.nodes.length]);
   function menu(e: { preventDefault: () => void; clientX: number; clientY: number }, id?: string) {
     e.preventDefault();
+    if (record) return;
     show({ menu: true, id, x: e.clientX, y: e.clientY });
   }
   const ids = current && !selected.includes(current.id) ? [current.id] : selected;
@@ -165,6 +182,8 @@ function Board({ flow, edit, open, onDelete }: Props) {
     >
       <ReactFlow
         nodes={nodes}
+        nodesDraggable={!record}
+        nodesConnectable={!record}
         nodeTypes={nodeTypes}
         edges={flow.edges.map(({ from, to }, index) => ({
           id: from + ':' + to,
@@ -282,9 +301,11 @@ function Board({ flow, edit, open, onDelete }: Props) {
         >
           {box ? <MousePointer2 /> : <SquareDashed />}
         </button>
-        <button title="新建节点" onClick={() => add()}>
-          <Plus />
-        </button>
+        {!record && (
+          <button title="新建节点" onClick={() => add()}>
+            <Plus />
+          </button>
+        )}
       </div>
       {error && (
         <button role="alert" className="notice glass" onClick={close}>
@@ -324,14 +345,34 @@ function Board({ flow, edit, open, onDelete }: Props) {
           ) : current ? (
             <>
               <b>{current.role || '未命名'}</b>　<small>模拟 Worker</small>
-              <p>{current.instructions || '尚未填写指令'}</p>
+              {record && (
+                <div>
+                  {status[record.run.nodes.find((n) => n.nodeId === current.id)!.status]}　
+                  {duration(attempt)}
+                </div>
+              )}
+              <p>{(outcome(attempt) ?? current.instructions) || '尚未填写指令'}</p>
               <div className="clip">上游　{related(true)}</div>
               <div className="clip">下游　{related(false)}</div>
             </>
           ) : edge ? (
             <>
               {label(flow, edge.from)} → {label(flow, edge.to)}
-              <button onClick={() => del([])}>断开连接</button>
+              {record ? (
+                <div className="transfer">
+                  {transfers?.length
+                    ? transfers.map((t, i) => (
+                        <pre key={i}>
+                          {t.attemptId}
+                          {'\n'}
+                          {t.text}
+                        </pre>
+                      ))
+                    : '尚未传递'}
+                </div>
+              ) : (
+                <button onClick={() => del([])}>断开连接</button>
+              )}
             </>
           ) : null}
         </div>

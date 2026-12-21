@@ -140,6 +140,124 @@ try {
   await p.getByTitle('关闭标签').first().click();
   await card('D').waitFor();
   assert.equal(await p.locator('.card').count(), 4);
+  const records = () => p.evaluate(() => window.studio.records());
+  const completed = () => p.locator('.recordBar .complete').waitFor({ timeout: 10000 });
+  await p.getByLabel('全局任务').fill('');
+  await btn('模拟运行').click();
+  await p.getByText('请输入全局任务').click();
+  assert.equal((await records()).length, 0);
+  await p.getByLabel('全局任务').fill('手机端远程取消任务');
+  await btn('模拟运行').click();
+  await p.locator('.card.running').nth(1).waitFor();
+  assert.equal(await btn('回放').count(), 0);
+  await shot('running');
+  await completed();
+  await shot('success');
+  assert.equal(await p.locator('.timeline').count(), 0);
+  await btn('回放').click();
+  await p.getByTitle('播放', { exact: true }).click();
+  await p.waitForTimeout(650);
+  await p.getByTitle('暂停').click();
+  assert.ok(Number(await p.getByLabel('回放进度').inputValue()) > 0);
+  await p.getByLabel('回放进度').fill('10');
+  await shot('replay');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.card.succeeded').count(), 4);
+  assert.equal((await records()).length, 1);
+  const [first] = await records();
+  const [a, b, c, d] = first.run.nodes.map((n) => n.attempts[0]);
+  const overlap = Math.min(b.endedAt, c.endedAt) - Math.max(b.startedAt, c.startedAt);
+  assert.ok(overlap > 0);
+  assert.ok(d.startedAt >= Math.max(b.endedAt, c.endedAt));
+  assert.deepEqual(
+    d.command.input.upstream.map((u) => u.text),
+    [b.result.text, c.result.text],
+  );
+  console.log('overlap', overlap, 'D after A start', d.startedAt - a.startedAt);
+  await card('D').dblclick({ delay: 80 });
+  await p
+    .locator('article')
+    .getByText(/交互评审（模拟输出）/)
+    .first()
+    .waitFor();
+  assert.equal(await p.locator('section textarea').count(), 0);
+  await shot('detail');
+  await p.getByTitle('关闭详情').click();
+  await btn('文字复盘').click();
+  await p.locator('.event').first().waitFor();
+  assert.equal(await p.locator('.event').count(), first.events.length);
+  await shot('report');
+  await p.locator('.crumb').click();
+  await p.getByLabel('全局任务').fill('批量导出报告');
+  await p.getByLabel('模拟场景').selectOption('C');
+  await btn('模拟运行').click();
+  await btn('重试').waitFor({ timeout: 7000 });
+  assert.equal(await btn('回放').count(), 0);
+  await shot('failure');
+  await btn('重试').click();
+  await completed();
+  const [second] = await records();
+  assert.deepEqual(
+    second.run.nodes.map((n) => n.attempts.length),
+    [1, 1, 2, 1],
+  );
+  assert.equal(
+    second.run.nodes[3].attempts[0].command.input.upstream[1].attemptId,
+    second.run.nodes[2].attempts[1].command.attemptId,
+  );
+  await p.locator('.crumb').click();
+  await p.getByLabel('全局任务').fill('取消演示');
+  await btn('模拟运行').click();
+  await btn('取消任务').click();
+  await p.locator('.recordBar').getByText('已取消').waitFor();
+  assert.equal(await btn('回放').count(), 0);
+  const [third] = await records();
+  assert.equal(third.run.nodes[3].attempts.length, 0);
+  await p.locator('.log').last().click();
+  await completed();
+  await p.locator('.input').getByText('手机端远程取消任务').waitFor();
+  await shot('history');
+  await app.close();
+  app = await launch();
+  p = await app.firstWindow();
+  p.setDefaultTimeout(5000);
+  await completed();
+  assert.deepEqual((await records()).at(-1).events, first.events);
+  assert.equal(await p.locator('.log').count(), 3);
+  await resize(1366, 768);
+  await btn('新建流水线').click();
+  await p.locator('dialog input').fill('手工评审');
+  await btn('确定').click();
+  const cards = p.locator('.react-flow__node');
+  for (const role of ['需求分析师', '交互评审', '技术评审', '汇总验收']) {
+    await btn('添加节点').click();
+    await p.waitForTimeout(300);
+    await cards.last().dblclick({ delay: 70 });
+    await p.getByLabel('角色名称').fill(role);
+    await p.getByLabel('角色指令').fill('执行' + role);
+    await p.keyboard.press('Control+s');
+    await p.getByTitle('关闭标签').click();
+  }
+  await p.waitForTimeout(400);
+  const [a1, b1, c1, d1] = [0, 1, 2, 3].map((i) => cards.nth(i));
+  const startB = await center(b1);
+  const startC = await center(c1);
+  await drag(startB, { x: startB.x + 145, y: startB.y - 105 });
+  await drag(startC, { x: startC.x - 145, y: startC.y + 105 });
+  await wire(a1, b1);
+  await wire(a1, c1);
+  await wire(b1, d1);
+  await wire(c1, d1);
+  assert.equal(await p.locator('.react-flow__edge').count(), 4);
+  await p.getByLabel('全局任务').fill('手工搭建验收');
+  await btn('模拟运行').click();
+  await completed();
+  const handmade = (await records())[0];
+  assert.deepEqual(
+    handmade.run.nodes[3].attempts[0].command.input.upstream.map((u) => u.text.split('（')[0]),
+    ['交互评审', '技术评审'],
+  );
+  await shot('manual');
   assert.deepEqual(errors, []);
 } finally {
   await app.close();

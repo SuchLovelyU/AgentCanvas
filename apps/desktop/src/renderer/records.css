@@ -1,0 +1,187 @@
+.log {
+  width: 100%;
+  padding-left: 32px;
+  color: var(--mid);
+  font-size: 13px;
+}
+.log small {
+  font-size: 11px;
+}
+.log.picked {
+  color: var(--ink);
+  font-weight: 600;
+}
+.history.stage {
+  padding-bottom: 62px;
+}
+.history .tools {
+  bottom: -49px;
+}
+.complete,
+.succeeded .foot span {
+  color: #459465;
+}
+.card.running {
+  border-color: #9dacce;
+  box-shadow:
+    0 0 0 3px #859ac313,
+    var(--shadow);
+}
+.running .foot span {
+  color: #536a97;
+}
+.input {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.7;
+  max-height: 110px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  flex: none;
+  user-select: text;
+  white-space: pre-wrap;
+}
+.crumb {
+  color: var(--mid);
+  max-width: 170px;
+  min-width: 0;
+}
+.modes {
+  padding: 3px;
+  background: var(--side);
+  border-radius: 10px;
+  gap: 0;
+}
+.modes .picked {
+  background: white;
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+.modes button {
+  padding: 6px 12px;
+}
+.event {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.event .row {
+  min-height: 34px;
+}
+.event small {
+  min-width: 102px;
+}
+.event button,
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+pre {
+  font: inherit;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--side);
+  padding: 14px;
+  border-radius: 10px;
+  margin: 10px 0 24px;
+  user-select: text;
+}
+.composer select {
+  font-size: 12px;
+  max-width: 185px;
+}
+.send {
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  padding: 6px;
+}
+.send:hover:enabled {
+  background: #383b37;
+}
+.transfer pre {
+  padding: 8px;
+}
+.bar .clip,
+.tabs button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabs > button {
+  gap: 9px;
+}
+.recordBar b {
+  flex: 0 1 auto;
+}
+.recordBar .modes {
+  flex: none;
+}
+.message {
+  padding: 10px 20px;
+  color: #82391c;
+  overflow-wrap: anywhere;
+  max-height: 100px;
+  overflow: auto;
+}
+@media (max-width: 1120px) {
+  .recordBar .crumb {
+    display: none;
+  }
+  .modes button {
+    padding: 5px 8px;
+  }
+}
+
+.log {
+  gap: 7px;
+  padding-left: 29px;
+  padding-right: 8px;
+}
+.log .clip {
+  flex: 1;
+}
+.log i {
+  display: none;
+}
+.log small {
+  font-variant-numeric: tabular-nums;
+}
+.input .row {
+  min-width: 0;
+}
+.timeline {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(52%, 560px);
+  padding: 5px 12px;
+  gap: 3px;
+  background: #fdfdfeed;
+  backdrop-filter: blur(10px);
+}
+.timeline input {
+  accent-color: #6f809e;
+  flex: 1;
+  padding: 0;
+  margin: 0 10px;
+  border: none;
+}
+.timeline button {
+  padding: 7px;
+  border-radius: 50%;
+}
+.timeline small {
+  width: 52px;
+  text-align: center;
+}
+.history:has(.timeline) .tools {
+  display: none;
+}
+.replay {
+  border-radius: 20px;
+  padding: 7px 14px;
+}
+.recordBar .crumb {
+  flex-shrink: 2;
+}

@@ -1,6 +1,8 @@
+import { RecordPage } from './Records';
+import { useRuns } from './useRuns';
 import { useState, useEffect, type ComponentProps } from 'react';
 import { produce } from 'immer';
-import { Lock, Plus } from 'lucide-react';
+import { Lock, Plus, Play, ArrowUp } from 'lucide-react';
 import { Brand, Toggle } from './ui';
 import { Canvas } from './Canvas';
 import { Navigation, Editor, Library, Tabs, Prompt, type Ask } from './Workspace';
@@ -43,6 +45,7 @@ export function App({ start }: { start: Space }) {
     change((d) => {
       d.hidden = !d.hidden;
     });
+  const runs = useRuns(s, change, ask);
   const common = { s, change, ask, toggle };
   function del(ids: string[]) {
     const keys = ids.map((id) => flow.id + ':' + id);
@@ -59,63 +62,104 @@ export function App({ start }: { start: Space }) {
     <>
       <Brand />
       <main>
-        {!s.hidden && <Navigation {...common} select={select} />}
+        {!s.hidden && <Navigation records={runs.links} {...common} select={select} />}
         <section>
           {error && <div role="alert">保存失败，请检查用户数据目录的写入权限与剩余空间。</div>}
-          {(s.tabs.length > 0 || s.active === 'library') && <Tabs {...common} flow={flow} />}
-          {active ? (
-            <Editor key={active.key} {...common} t={active} />
-          ) : s.active === 'library' ? (
-            <Library {...common} flow={flow} />
+          {runs.message && (
+            <button role="alert" className="message" onClick={() => runs.notify('')}>
+              {runs.message}
+            </button>
+          )}
+          {runs.item ? (
+            <RecordPage
+              key={runs.item.id}
+              item={runs.item}
+              toggle={toggle}
+              back={() => select(flow.id)}
+            />
           ) : (
             <>
-              <div className="bar row">
-                <Toggle click={toggle} />
-                <b className="clip">{flow.name}</b>
-                <small>{flow.nodes.length} 个节点</small>
-                <i />
-                <small>本地草稿</small>
-                <button
-                  onClick={() =>
-                    edit((d) => {
-                      insert(d, crypto.randomUUID(), {
-                        x: Math.max(-340, ...Object.values(d.positions).map((p) => p.x)) + 340,
-                        y: 144,
-                      });
-                      delete d.view;
-                    })
-                  }
-                >
-                  <Plus />
-                  添加节点
-                </button>
-              </div>
-              <div className="stage">
-                <Canvas
-                  key={flow.id}
-                  flow={flow}
-                  edit={edit}
-                  open={(id) => change((d) => focus(d, flow.id, id))}
-                  onDelete={del}
-                />
-                <div className="composer glass">
-                  <textarea
-                    aria-label="全局任务"
-                    placeholder="输入全局任务"
-                    value={flow.task}
-                    onChange={(e) => {
-                      const t = e.target.value;
-                      edit((d) => {
-                        d.task = t;
-                      });
-                    }}
-                  />
-                  <small className="row">
-                    <Lock />
-                    无文件访问
-                  </small>
-                </div>
-              </div>
+              {(s.tabs.length > 0 || s.active === 'library') && <Tabs {...common} flow={flow} />}
+              {active ? (
+                <Editor key={active.key} {...common} t={active} />
+              ) : s.active === 'library' ? (
+                <Library {...common} flow={flow} />
+              ) : (
+                <>
+                  <div className="bar row">
+                    <Toggle click={toggle} />
+                    <b className="clip">{flow.name}</b>
+                    <small>{flow.nodes.length} 个节点</small>
+                    <i />
+                    <small>本地草稿</small>
+                    <button
+                      onClick={() =>
+                        edit((d) => {
+                          insert(d, crypto.randomUUID(), {
+                            x: Math.max(-340, ...Object.values(d.positions).map((p) => p.x)) + 340,
+                            y: 144,
+                          });
+                          delete d.view;
+                        })
+                      }
+                    >
+                      <Plus />
+                      添加节点
+                    </button>
+                    <button className="primary" disabled={runs.busy} onClick={runs.submit}>
+                      <Play />
+                      模拟运行
+                    </button>
+                  </div>
+                  <div className="stage">
+                    <Canvas
+                      key={flow.id}
+                      flow={flow}
+                      edit={edit}
+                      open={(id) => change((d) => focus(d, flow.id, id))}
+                      onDelete={del}
+                    />
+                    <div className="composer glass">
+                      <textarea
+                        aria-label="全局任务"
+                        placeholder="输入全局任务"
+                        value={flow.task}
+                        onChange={(e) => {
+                          const t = e.target.value;
+                          edit((d) => {
+                            d.task = t;
+                          });
+                        }}
+                      />
+                      <small className="row">
+                        <Lock />
+                        无文件访问
+                        <i />
+                        <select
+                          aria-label="模拟场景"
+                          value={runs.fault}
+                          onChange={(e) => runs.inject(e.target.value)}
+                        >
+                          <option value="">正常执行</option>
+                          {flow.nodes.map((n) => (
+                            <option key={n.id} value={n.id}>
+                              {n.role}首次失败
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          title="提交模拟任务"
+                          disabled={runs.busy}
+                          className="send"
+                          onClick={runs.submit}
+                        >
+                          <ArrowUp />
+                        </button>
+                      </small>
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
         </section>
