@@ -56,3 +56,11 @@ test('single start receipt and confirmed cancellation', async () => {
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.equal(runtime.list()[0]!.run.status, 'cancelled');
 });
+test('a previous session cannot be overwritten by replaying its identifier', () => {
+  const runtime = new Runtime(
+    { list: () => [], contains: () => true, put: () => assert.fail() },
+    () => assert.fail(),
+  );
+  assert.throws(() => runtime.control(start()), /已归档/);
+  assert.equal(runtime.active().length, 0);
+});

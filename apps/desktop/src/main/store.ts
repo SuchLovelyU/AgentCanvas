@@ -25,6 +25,7 @@ export function workspaceStore(file: string) {
 export function runArchive(dir: string): Archive {
   mkdirSync(dir, { recursive: true });
   return {
+    contains: (id) => existsSync(join(dir, id + '.json')),
     list: () =>
       readdirSync(dir)
         .filter((n) => /^[a-f0-9-]{36}\.json$/.test(n))

@@ -52,6 +52,18 @@ try {
     const r = await loc.boundingBox();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   };
+  const clickEdge = async (index) => {
+    const pt = await p
+      .locator('.react-flow__edge-path')
+      .nth(index)
+      .evaluate((path) => {
+        const point = path
+          .getPointAtLength(path.getTotalLength() / 2)
+          .matrixTransform(path.getScreenCTM());
+        return { x: point.x, y: point.y };
+      });
+    await p.mouse.click(pt.x, pt.y);
+  };
   await card('D').click();
   await p.locator('.popup').waitFor();
   await shot('overview');
@@ -71,6 +83,9 @@ try {
   assert.ok((await center(extra)).x > pos.x + 100);
   await wire(extra, card('B'));
   await p.locator('.react-flow__edge').nth(4).waitFor();
+  await clickEdge(4);
+  await btn('断开连接').click();
+  assert.equal(await p.locator('.react-flow__edge').count(), 4);
   await extra.click({ button: 'right' });
   await btn('复制节点').click();
   await p.locator('.card').nth(5).waitFor();
@@ -174,6 +189,12 @@ try {
     [b.result.text, c.result.text],
   );
   console.log('overlap', overlap, 'D after A start', d.startedAt - a.startedAt);
+  await clickEdge(2);
+  await p
+    .locator('.transfer')
+    .getByText(/交互评审（模拟输出）/)
+    .waitFor();
+  await p.keyboard.press('Escape');
   await card('D').dblclick({ delay: 80 });
   await p
     .locator('article')
@@ -225,6 +246,11 @@ try {
   assert.deepEqual((await records()).at(-1).events, first.events);
   assert.equal(await p.locator('.log').count(), 3);
   await resize(1366, 768);
+  await p.locator('.tree').filter({ hasText: '需求评审' }).getByTitle('重命名').click();
+  await p.locator('dialog input').fill('协作评审');
+  await btn('确定').click();
+  assert.equal(await p.locator('.log').count(), 3);
+  await p.locator('.name').getByText('协作评审').click();
   await btn('新建流水线').click();
   await p.locator('dialog input').fill('手工评审');
   await btn('确定').click();

@@ -17,7 +17,11 @@ const request = z.discriminatedUnion('type', [
   z.object({ type: z.literal('cancel'), command, id }),
   z.object({ type: z.literal('retry'), command, id, node: z.string() }),
 ]);
-export type Archive = { list: () => RecordView[]; put: (record: RecordView) => void };
+export type Archive = {
+  contains?: (id: string) => boolean;
+  list: () => RecordView[];
+  put: (record: RecordView) => void;
+};
 export class Runtime {
   private engine = new Coordinator(2);
   private worker = new MockWorker();
@@ -66,6 +70,8 @@ export class Runtime {
     const req = request.parse(value);
     if (req.type === 'start') {
       const { flow, command } = req;
+      if (!this.current.has(command) && this.archive.contains?.(command))
+        throw new Error('工作记录已归档');
       const runId = this.engine.startRun(command, workflow(flow), req.confirmed);
       if (this.byRun.has(runId)) return this.byRun.get(runId)!;
       const item: RecordView = { id: command, flow, run: this.engine.getRun(runId), events: [] };

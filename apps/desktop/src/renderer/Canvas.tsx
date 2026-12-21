@@ -79,11 +79,13 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
   const [popup, show] = useState<Point & { id?: string; menu?: boolean; edge?: number }>();
   const [error, warn] = useState('');
   const [box, toggle] = useState(false);
+  // Keep intermediate drag frames local. Persist only the final positions.
+  const [moving, move] = useState<Record<string, Point>>({});
   const selected = flow.selection ?? [];
   const nodes: CardNode[] = flow.nodes.map((n, index) => ({
     id: n.id,
     type: 'card',
-    position: flow.positions[n.id]!,
+    position: moving[n.id] ?? flow.positions[n.id]!,
     selected: selected.includes(n.id),
     data: { ...n, index, result: record?.run.nodes[index] },
   }));
@@ -203,10 +205,21 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         multiSelectionKeyCode={['Control', 'Meta']}
         deleteKeyCode={null}
         zoomOnDoubleClick={false}
-        onNodesChange={(changes) =>
+        onNodesChange={(changes) => {
+          if (changes.some((c) => c.type === 'position'))
+            move((prev) => {
+              const next = { ...prev };
+              for (const c of changes)
+                if (c.type === 'position') {
+                  if (c.dragging && c.position) next[c.id] = c.position;
+                  else delete next[c.id];
+                }
+              return next;
+            });
           edit((d) => {
             for (const c of changes) {
-              if (c.type === 'position' && c.position) d.positions[c.id] = c.position;
+              if (c.type === 'position' && !c.dragging && c.position)
+                d.positions[c.id] = c.position;
               if (c.type === 'select') {
                 const set = new Set(d.selection);
                 if (c.selected) set.add(c.id);
@@ -214,8 +227,8 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
                 d.selection = [...set];
               }
             }
-          })
-        }
+          });
+        }}
         onMoveStart={close}
         onMoveEnd={(e, v) => {
           if (e)
