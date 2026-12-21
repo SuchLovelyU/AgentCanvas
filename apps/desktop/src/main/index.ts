@@ -1,4 +1,6 @@
-import { workspaceStore } from './store';
+import { Runtime } from './runtime';
+import { dialog } from 'electron';
+import { workspaceStore, runArchive } from './store';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -48,6 +50,41 @@ app.whenReady().then(async () => {
   ipcMain.handle('studio:save', (e, data) => {
     trusted(e);
     store.save(data);
+  });
+  const runtime = new Runtime(runArchive(join(app.getPath('userData'), 'runs-v1')), (record) => {
+    if (!wc.isDestroyed() && wc.getURL() === page) wc.send('studio:update', record);
+  });
+  ipcMain.handle('studio:records', (e) => {
+    trusted(e);
+    return runtime.list();
+  });
+  ipcMain.handle('studio:control', (e, data) => {
+    trusted(e);
+    return runtime.control(data);
+  });
+  let stopping = false;
+  win.on('close', (e) => {
+    const active = runtime.active();
+    if (!active.length) return;
+    e.preventDefault();
+    if (stopping) return;
+    if (
+      dialog.showMessageBoxSync(win, {
+        type: 'question',
+        message: '取消正在执行的模拟任务并退出？',
+        buttons: ['返回', '取消任务并退出'],
+        cancelId: 0,
+      }) !== 1
+    )
+      return;
+    stopping = true;
+    for (const item of active)
+      runtime.control({ type: 'cancel', command: crypto.randomUUID(), id: item.id });
+    const wait = () => {
+      if (runtime.active().length) setTimeout(wait, 30);
+      else win.close();
+    };
+    setImmediate(wait);
   });
   win.once('ready-to-show', () => win.show());
   await win.loadURL(page);

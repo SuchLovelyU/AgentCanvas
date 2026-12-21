@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit && prettier --check packages/engine && pnpm --dir apps/desktop check && prettier --check apps/desktop/src apps/desktop/test",
-    "test": "node --test packages/engine/test/*.test.ts",
+    "test": "node --test packages/engine/test/*.test.ts apps/desktop/test/*.test.ts",
     "demo": "node packages/engine/simulation/demo.ts",
     "format": "prettier --write packages/engine apps/desktop/src apps/desktop/test",
     "dev": "pnpm --dir apps/desktop dev",
