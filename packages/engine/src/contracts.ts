@@ -54,3 +54,37 @@ export type Change =
   | { type: 'report'; report: Report }
   | { type: 'status'; status: Status };
 export type RunEvent = Change & { cursor: number; runId: string; at: number };
+
+// Decode only documented fields. Bad frames cannot advance the replay cursor.
+export function decodeReport(value: unknown): Report | undefined {
+  if (!value || typeof value !== 'object') return;
+  const { runId, nodeId, attemptId, workerId, eventId, seq, type, text, code } = value as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof runId !== 'string' ||
+    typeof nodeId !== 'string' ||
+    typeof attemptId !== 'string' ||
+    workerId !== 'local' ||
+    typeof eventId !== 'string' ||
+    !eventId.trim() ||
+    typeof seq !== 'number' ||
+    !Number.isSafeInteger(seq) ||
+    seq < 1
+  )
+    return;
+  const envelope = { runId, nodeId, attemptId, workerId, eventId, seq } as const;
+  switch (type) {
+    case 'started':
+    case 'stopped':
+      return { ...envelope, type };
+    case 'progress':
+    case 'succeeded':
+      if (typeof text === 'string') return { ...envelope, type, text };
+      return;
+    case 'failed':
+      if (typeof code === 'string' && code.trim()) return { ...envelope, type, code };
+      return;
+  }
+}

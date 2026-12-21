@@ -105,3 +105,35 @@ test('T10 cancellation before transport handoff withdraws the pending command', 
   assert.equal(engine.getRun(run).status, 'cancelled');
   assert.equal(next(engine).runId, second);
 });
+
+test('T11 invalid report must not consume the next sequence number', () => {
+  const e = new Coordinator();
+  const id = e.startRun('start', chain);
+  const a = next(e);
+  const valid = report(a, 1, { type: 'started' });
+  const before = e.getRun(id).cursor;
+  for (const value of [
+    null,
+    { ...valid, type: 'unknown' },
+    { ...valid, type: 'failed', code: 17 },
+    { ...valid, type: 'succeeded', text: [] },
+    { ...valid, eventId: '  ' },
+  ]) {
+    e.receive(value);
+  }
+  assert.equal(e.getRun(id).cursor, before);
+  complete(e, a);
+  assert.equal(next(e).nodeId, 'B');
+});
+
+test('T09 missing or blank result blocks downstream after cleanup', () => {
+  for (const text of [undefined, '  ']) {
+    const e = new Coordinator();
+    const id = e.startRun('start', chain);
+    const a = next(e);
+    if (text === undefined) e.receive(report(a, 1, { type: 'stopped' }));
+    else complete(e, a, text);
+    assert.equal(e.getRun(id).status, 'failed');
+    assert.deepEqual(e.drain(), []);
+  }
+});

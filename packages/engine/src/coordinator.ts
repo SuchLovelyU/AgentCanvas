@@ -1,4 +1,5 @@
 import { compile, type Plan, type Workflow } from './graph.ts';
+import { decodeReport } from './contracts.ts';
 import type {
   Address,
   Attempt,
@@ -6,7 +7,6 @@ import type {
   Command,
   Execute,
   NodeRun,
-  Report,
   Run,
   RunEvent,
   Status,
@@ -270,7 +270,9 @@ export class Coordinator {
     }
     this.dispatch();
   }
-  receive(message: Report) {
+  receive(frame: unknown) {
+    const message = decodeReport(frame);
+    if (!message) return;
     const slot = this.active.get(message.attemptId);
     if (!slot || !this.online) return;
     const { attempt, node, state, seen } = slot;
@@ -279,9 +281,7 @@ export class Coordinator {
       command.runId !== message.runId ||
       command.nodeId !== message.nodeId ||
       command.workerId !== message.workerId ||
-      !message.eventId ||
       seen.has(message.eventId) ||
-      !Number.isSafeInteger(message.seq) ||
       message.seq <= attempt.seq
     )
       return;
@@ -293,7 +293,7 @@ export class Coordinator {
       }
       return;
     }
-    const report = structuredClone(message);
+    const report = message;
     seen.add(report.eventId);
     attempt.seq = report.seq;
     this.log(state, { type: 'report', report });
@@ -305,10 +305,9 @@ export class Coordinator {
     // A result is provisional until the worker confirms release of its resources.
     if (node.status !== 'cancelling' && !attempt.result) {
       if (report.type === 'succeeded')
-        attempt.result =
-          typeof report.text === 'string' && report.text.trim()
-            ? { type: 'succeeded', text: report.text }
-            : { type: 'failed', code: 'empty-output' };
+        attempt.result = report.text.trim()
+          ? { type: 'succeeded', text: report.text }
+          : { type: 'failed', code: 'empty-output' };
       if (report.type === 'failed') attempt.result = { type: 'failed', code: report.code };
     }
     if (report.type !== 'stopped') return;
