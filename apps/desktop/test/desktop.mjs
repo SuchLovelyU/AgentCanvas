@@ -64,7 +64,43 @@ try {
       });
     await p.mouse.click(pt.x, pt.y);
   };
+  const divider = () => p.getByRole('separator', { name: '调整侧栏宽度' });
+  const resizeSidebar = async (width) => {
+    const start = await center(divider());
+    await drag(start, { x: width, y: start.y });
+    assert.equal((await p.locator('aside').boundingBox()).width, width);
+  };
+  await resizeSidebar(327);
+  await divider().dblclick();
+  await p.waitForTimeout(300);
+  assert.equal((await p.locator('aside').boundingBox()).width, 244);
+  const pane = p.locator('.react-flow__pane');
+  for (const element of [pane, card('D')])
+    assert.equal(await element.evaluate((el) => getComputedStyle(el).cursor), 'default');
+  const gestureCheck = async () => {
+    const before = await card('C').boundingBox();
+    await p.mouse.move(550, 220);
+    await p.mouse.wheel(42, 64);
+    await p.waitForTimeout(270);
+    const after = await card('C').boundingBox();
+    assert.ok(Math.abs(before.x - after.x - 42) < 1 && Math.abs(before.y - after.y - 64) < 1);
+    assert.ok(Math.abs(after.width - before.width) < 0.1);
+    await p.keyboard.down('Control');
+    await p.mouse.wheel(0, -60);
+    await p.keyboard.up('Control');
+    await p.waitForTimeout(270);
+    assert.ok((await card('C').boundingBox()).width > before.width);
+    await p.getByTitle('适应画布').click();
+    await p.waitForTimeout(300);
+  };
+  await gestureCheck();
+  const weights = () =>
+    card('D')
+      .locator('b,p,.foot')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).fontWeight));
+  const base = await weights();
   await card('D').click();
+  assert.deepEqual(await weights(), base);
   await p.locator('.popup').waitFor();
   await shot('overview');
   assert.ok((await p.locator('.popup').boundingBox()).x < (await card('D').boundingBox()).x);
@@ -114,12 +150,15 @@ try {
   assert.equal(await p.locator('.dirty').count(), 1);
   await p.getByTitle('关闭标签').click();
   await btn('取消').click();
+  await resizeSidebar(308);
   await app.close();
   app = await launch();
   p = await app.firstWindow();
   p.setDefaultTimeout(4500);
   p.on('pageerror', (e) => errors.push(e.message));
   await resize(1366, 768);
+  assert.equal((await p.locator('aside').boundingBox()).width, 308);
+  await divider().dblclick();
   assert.equal(await p.getByLabel('角色指令').inputValue(), '未保存的指令');
   await p.getByTitle('关闭标签').click();
   await btn('放弃').click();
@@ -168,6 +207,7 @@ try {
   await shot('running');
   await completed();
   await shot('success');
+  await gestureCheck();
   assert.equal(await p.locator('.timeline').count(), 0);
   await btn('回放').click();
   await p.getByTitle('播放', { exact: true }).click();

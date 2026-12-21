@@ -204,6 +204,11 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         panOnDrag={box ? [1] : true}
         multiSelectionKeyCode={['Control', 'Meta']}
         deleteKeyCode={null}
+        panOnScroll
+        panOnScrollSpeed={1}
+        zoomOnScroll={false}
+        zoomOnPinch
+        zoomActivationKeyCode={null}
         zoomOnDoubleClick={false}
         onNodesChange={(changes) => {
           if (changes.some((c) => c.type === 'position'))
@@ -357,7 +362,10 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
             </>
           ) : current ? (
             <>
-              <b>{current.role || '未命名'}</b>　<small>模拟 Worker</small>
+              <div className="row summaryTitle">
+                <strong className="clip">{current.role || '未命名'}</strong>
+                <small>模拟 Worker</small>
+              </div>
               {record && (
                 <div>
                   {status[record.run.nodes.find((n) => n.nodeId === current.id)!.status]}　
@@ -367,6 +375,7 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
               <p>{(outcome(attempt) ?? current.instructions) || '尚未填写指令'}</p>
               <div className="clip">上游　{related(true)}</div>
               <div className="clip">下游　{related(false)}</div>
+              {!record && <div>状态　待执行</div>}
             </>
           ) : edge ? (
             <>

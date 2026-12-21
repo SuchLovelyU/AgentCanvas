@@ -1,3 +1,4 @@
+import { ResizableSidebar } from './ResizableSidebar';
 import { RecordPage } from './Records';
 import { useRuns } from './useRuns';
 import { useState, useEffect, type ComponentProps } from 'react';
@@ -62,7 +63,18 @@ export function App({ start }: { start: Space }) {
     <>
       <Brand />
       <main>
-        {!s.hidden && <Navigation records={runs.links} {...common} select={select} />}
+        {!s.hidden && (
+          <ResizableSidebar
+            width={s.sidebarWidth}
+            commit={(width) =>
+              change((d) => {
+                d.sidebarWidth = width;
+              })
+            }
+          >
+            <Navigation records={runs.links} {...common} select={select} />
+          </ResizableSidebar>
+        )}
         <section>
           {error && <div role="alert">保存失败，请检查用户数据目录的写入权限与剩余空间。</div>}
           {runs.message && (

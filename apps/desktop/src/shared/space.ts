@@ -32,6 +32,7 @@ export const workspace = z
     active: z.string(),
     collapsed: z.array(id),
     hidden: z.boolean(),
+    sidebarWidth: z.number().min(180).max(480).optional(),
   })
   .refine((s) => s.flows.some((p) => p.id === s.current) && s.tabs.every((t) => find(s, t)));
 export type Space = z.infer<typeof workspace>;

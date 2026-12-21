@@ -112,7 +112,7 @@ main {
 aside {
   display: flex;
   flex-direction: column;
-  flex: 0 0 244px;
+  height: 100%;
   min-width: 0;
   padding: 15px 11px 11px;
   gap: 3px;
@@ -127,9 +127,7 @@ aside button {
 aside .legend {
   margin: 24px 11px 7px;
 }
-.selected {
-  font-weight: 600;
-}
+
 .user {
   margin: 18px 7px 0;
   font-size: 13px;
@@ -180,7 +178,7 @@ section {
   background: radial-gradient(#dedfda 1px, var(--bg) 1px) 0 0/20px 20px;
 }
 .glass {
-  background: linear-gradient(160deg, #fffffff7, #fdfdfee8);
+  background: #fffffff7;
   border: 1px solid #e7e9ef;
   box-shadow:
     0 9px 23px #2a374913,
@@ -190,13 +188,14 @@ section {
   border-radius: 24px;
 }
 .card {
+  position: relative;
   width: 260px;
   height: 150px;
   padding: 19px;
   color: #232838;
 }
 .card.chosen {
-  border-color: #aab4c6;
+  --outline: 0 0 0 1px #8594af65;
 }
 .card b {
   font-size: 16px;
@@ -281,9 +280,6 @@ section {
   opacity: 0.7;
 }
 @media (max-width: 1100px) {
-  aside {
-    flex-basis: 202px;
-  }
   .bar {
     padding: 0 12px;
     gap: 6px;
@@ -306,7 +302,6 @@ section {
   left: 18px;
   padding: 4px 8px;
   gap: 1px;
-  box-shadow: var(--shadow);
 }
 .tools button {
   padding: 6px;
@@ -328,7 +323,7 @@ section {
   font-size: 13px;
   line-height: 1.7;
   overflow-wrap: anywhere;
-  background: #fff;
+  background: #fffffffa;
   max-height: 240px;
   overflow: auto;
   user-select: text;
@@ -376,4 +371,128 @@ section {
   .tools {
     bottom: -140px;
   }
+}
+.sidebar {
+  position: relative;
+  flex: none;
+}
+.divider {
+  position: absolute;
+  z-index: 12;
+  top: 0;
+  bottom: 0;
+  right: -5px;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.divider::before {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  background: transparent;
+  transition: background-color 0.12s;
+}
+.divider:is(:hover, :active, :focus-visible)::before {
+  background: #9ca3b0;
+}
+.canvas .react-flow__pane.draggable,
+.canvas .react-flow__node.selectable,
+.canvas .react-flow__nodesselection-rect {
+  cursor: default;
+}
+.canvas .react-flow__pane.selection {
+  cursor: crosshair;
+}
+.canvas .react-flow__pane.dragging,
+.canvas .react-flow__node.draggable.dragging,
+.canvas .react-flow__nodesselection-rect:active {
+  cursor: move;
+}
+.canvas .react-flow__node {
+  font-weight: 400;
+}
+.popup .summaryTitle strong {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.summaryTitle small {
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--soft);
+  border-radius: 8px;
+}
+/* Scheme A, from design/prototype/glass.html. The rim is independent of the contents. */
+.stage :is(.card, .tools, .composer, .timeline) {
+  --rim:
+    inset 1px 1px 1px white, inset -1px -1px 1px #ffffffbf, inset 0 -3px 5px #364b7214,
+    inset 0 0 13px #ffffff98;
+  --ambient: 0 10px 26px -8px #24385923, 0 2px 4px #2131530c;
+  border: 1px solid #ffffffac;
+  box-shadow: var(--rim), var(--ambient), var(--outline, 0 0 0 1px #394c7514);
+  background: linear-gradient(155deg, #ffffffcf, #ffffff94);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+.stage .card {
+  background:
+    radial-gradient(ellipse 85% 66% at 6% -12%, #fffb, transparent),
+    linear-gradient(142deg, #ffffffad, #ffffff55 46%, #ffffff8a 86%, #ffffffc4);
+  backdrop-filter: blur(9px) saturate(138%);
+  border-radius: 22px;
+  color: #202433;
+}
+.stage :is(.card, .composer, .timeline)::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    139deg,
+    white 4%,
+    #ffffff30 23%,
+    #9ba7cd48 36%,
+    white 49%,
+    #ffffff21 63%,
+    #ffffff8c 82%,
+    white
+  );
+  mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  mask-composite: exclude;
+}
+.stage .card:hover {
+  --outline: 0 0 0 1.5px #7784a44d;
+  --ambient: 0 11px 28px -10px #29395740;
+}
+.stage .card.running {
+  --outline: 0 0 0 1px #7495d5aa, 0 0 0 4px #8599d51a;
+}
+.stage .card .react-flow__handle {
+  box-shadow: 0 0 0 2px #ffffffa6;
+}
+.stage .avatar {
+  box-shadow:
+    inset 0 1px 1px white,
+    inset 0 -1px 2px color-mix(in srgb, currentColor 18%, transparent),
+    0 1px 2px #2634480c;
+}
+.stage .tools {
+  border-radius: 20px;
+}
+.tools button:enabled:hover {
+  border-radius: 50%;
+  background: white;
+}
+.stage .composer:focus-within {
+  --outline: 0 0 0 1px #aab4c6;
+}
+.stage .react-flow__node.dragging .card {
+  backdrop-filter: none;
+  background: #ffffffef;
 }
