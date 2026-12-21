@@ -6,6 +6,7 @@ Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的
 
 先看[项目交接](PROJECT_STATUS.md)，了解已验证的范围、剩余问题和下一步任务。
 
+- [M2 桌面验收与截图](docs/validation/M2.md) 和 [桌面架构决策](docs/decisions/0003-desktop-runtime.md) 记录模拟运行的复现步骤与存储边界。
 - [M1 调度验收报告](docs/validation/M1.md) 可复算并行时间，查看重试、取消与断连结果。
 - [调度器架构决策](docs/decisions/0002-coordinator.md) 介绍状态裁决、执行名额与消息去重。
 - [引擎源码](packages/engine/src/coordinator.ts) 与 [模拟执行器](packages/engine/simulation/harness.ts) 可独立运行和测试。
@@ -29,6 +30,14 @@ pnpm dev
 ```
 
 `pnpm build` 构建到 `apps/desktop/out`，`pnpm start` 打开构建产物。停止开发模式后执行 `pnpm build` 和 `pnpm e2e` 用临时用户目录测试真实窗口。证据见 [M2 验收记录](docs/validation/M2.md)。
+
+### 试用四节点评审
+
+1. 单击节点查看概览。双击或选中按 Enter 编辑角色，Ctrl+S 保存。按住 Shift 拖出选框，Ctrl+D 复制，Delete 删除。拖动右侧端口连接下一节点的左侧端口，点击连线可断开。
+2. 输入任务，选择“模拟运行”。在左侧工作记录查看进度，双击汇总验收核对两份上游文本。点击父级返回模板。
+3. 将“正常执行”切换为“技术评审首次失败”，再次运行并重试。通过文字复盘查找失败与重试事件。仅成功的记录提供回放。
+
+本机数据保存在 Electron 用户数据目录下的 `studio-v1.json` 和 `runs-v1`，均为明文。模拟 Worker 只生成测试文本。正式端尚未接入真实模型，历史记录重启后只读。
 
 ## 运行调度演示
 

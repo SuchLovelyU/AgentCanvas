@@ -1,8 +1,8 @@
 # AgentCanvas 项目交接
 
-**M2.3 已通过。** 可恢复本地工作区，下一步是 M2.4 模拟运行与只读记录。M0 与 M1 仍未集成。
+**M2.1 至 M2.4 桌面模拟闭环已通过。** 在根目录执行 `pnpm dev`。正式应用使用 M1 和本机模拟 Worker，M0 真实接入仍是独立实验。
 
-本页基于 `main` 的 `a3f3bce` 整理。接手前先用 `git status --short --branch` 和 `git log -3 --oneline` 检查后续改动。产品范围见[总纲](docs/product/AgentCanvas-PRD.md)，验收编号见[首版规格](docs/product/AgentCanvas-MVP.md)。
+本页基于 `codex/m2-desktop` 的 `051b298` 整理。接手前先用 `git status --short --branch` 和 `git log -3 --oneline` 检查后续改动。产品范围见[总纲](docs/product/AgentCanvas-PRD.md)，验收编号见[首版规格](docs/product/AgentCanvas-MVP.md)。
 
 ## 已有证据
 
@@ -10,10 +10,13 @@
 |---|---|---|
 | M0 本机接入 | [真实实验报告](docs/validation/M0.md)记录了四节点协作、并行汇合、会话恢复和取消。[接入决策](docs/decisions/0001-codex-provider.md)说明选择 App Server 的原因。 | 实验在独立目录运行。只读策略仍允许读取工作目录外的测试文件。涉及敏感数据前须解决读取范围和子进程清理问题。 |
 | M1 调度内核 | [验收报告](docs/validation/M1.md)覆盖 T05 至 T12 的内存模拟测试。[调度决策](docs/decisions/0002-coordinator.md)说明名额、取消确认和断连补收。 | 模拟执行端和进程内传输已验证。重启后内存记录消失。执行命令丢失时，仍需设计人工核实与释放名额的流程。 |
+| M2 桌面工作区 | [测试与截图](docs/validation/M2.md)覆盖空白搭建、编辑、模板复用、工作区重启和四节点模拟运行。[桌面决策](docs/decisions/0003-desktop-runtime.md)说明接口和归档。 | 浅色方案 A。本地明文 JSON 支持历史复查，跨重启重试、真实执行和安装包尚未实现。 |
 
 ## M2 子阶段
 
 [M2 计划与验证](docs/validation/M2.md) 按 M2.1 桌面工程、M2.2 可视化画布、M2.3 节点及工作空间、M2.4 调度与模拟运行推进。M3 接真实 Worker 和持久调度，M4 验证安装发布。
+
+**M3 首项任务**　给运行宿主加入事务仓储契约测试。模拟快照、事件或待发命令任一写入失败，检查均不派发，重启后不重复执行。真实 Worker 接入前重新验证读取隔离和取消后的进程清理。
 
 ## 离线复查
 
@@ -24,9 +27,11 @@ pnpm --dir experiments/codex-m0 check
 pnpm --dir experiments/codex-m0 test
 pnpm check
 pnpm test
+pnpm build
+pnpm e2e
 ```
 
-在上述基线复查时，M0 类型检查和 12 项离线测试通过，M1 类型、格式检查和 28 项测试通过。此次未重新调用模型。M0 真实接入结果来自已归档的实验。
+在上述基线复查时，M0 类型检查和 12 项离线测试通过，M1 的 28 项与桌面端 5 项测试、类型检查、格式检查、构建和窗口测试通过。此次未重新调用模型。M0 真实接入结果来自已归档的实验。
 
 ## 阶段收尾
 
