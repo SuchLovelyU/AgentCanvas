@@ -1,6 +1,6 @@
 # AgentCanvas
 
-Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的 TypeScript 调度内核，M0 已在单独实验中跑通本机 Codex 四节点评审。交互原型仍使用模拟数据，正式桌面工程尚未启动。
+Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的 TypeScript 调度内核，M0 已在单独实验中跑通本机 Codex 四节点评审。M2 桌面工程在 `apps/desktop`，仅使用本地模拟。
 
 ## 从这里开始
 
@@ -17,6 +17,18 @@ Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的
 - [需求阅读版](outputs/AgentCanvas-Reader.html) 汇集总纲和首版验收。
 - [产品总纲](docs/product/AgentCanvas-PRD.md) 记录产品方向、架构和迭代范围。
 - [首版规格](docs/product/AgentCanvas-MVP.md) 列出 21 项待验收场景。
+
+## 启动桌面端
+
+在 Windows 安装下文对应的 Node.js 和 pnpm 版本。首次下载 Electron 二进制需要联网。
+
+```powershell
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --dir apps/desktop exec install-electron
+pnpm dev
+```
+
+`pnpm build` 构建到 `apps/desktop/out`，`pnpm start` 打开构建产物。停止开发模式后执行 `pnpm build` 和 `pnpm e2e` 用临时用户目录测试真实窗口。证据见 [M2 验收记录](docs/validation/M2.md)。
 
 ## 运行调度演示
 
