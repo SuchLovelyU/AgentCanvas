@@ -1,9 +1,12 @@
 # AgentCanvas
 
-Windows 优先的可视化智能体流水线工作空间。已在独立实验中跑通本机 Codex 四节点评审。交互原型仍使用模拟数据，正式桌面工程尚未启动。
+Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的 TypeScript 调度内核，M0 已在单独实验中跑通本机 Codex 四节点评审。交互原型仍使用模拟数据，正式桌面工程尚未启动。
 
 ## 从这里开始
 
+- [M1 调度验收报告](docs/validation/M1.md) 可复算并行时间，查看重试、取消与断连结果。
+- [调度器架构决策](docs/decisions/0002-coordinator.md) 介绍状态裁决、执行名额与消息去重。
+- [引擎源码](packages/engine/src/coordinator.ts) 与 [模拟执行器](packages/engine/simulation/harness.ts) 可独立运行和测试。
 - [M0 实测报告](docs/validation/M0.md) 包含真实时间线、Token 统计、权限边界及限制。
 - [运行 TypeScript 实验](experiments/codex-m0/README.md) 可先离线测试，再按需调用本机 Codex。
 - [Codex 接入决策](docs/decisions/0001-codex-provider.md) 比较 CLI、SDK 和 App Server。
@@ -13,13 +16,26 @@ Windows 优先的可视化智能体流水线工作空间。已在独立实验中
 - [产品总纲](docs/product/AgentCanvas-PRD.md) 记录产品方向、架构和迭代范围。
 - [首版规格](docs/product/AgentCanvas-MVP.md) 列出 21 项待验收场景。
 
+## 运行调度演示
+
+使用 Node.js 24.14.0 和 pnpm 11.25.0 在仓库根目录运行。演示覆盖串行、两种并行顺序、局部重试、断连补收和取消。全程使用模拟时钟，无需 Codex 登录。
+
+```powershell
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm check
+pnpm test
+pnpm demo
+```
+
 ## 目录与维护
+
+`packages/engine` 是首个工作区包。`experiments/codex-m0` 保留独立依赖和锁文件。正式调度器尚未连接 M0 的真实执行程序。
 
 `docs/product` 存放 Markdown 源文档。`design/prototype` 存放方案 A 的模板、工作记录和玻璃配色页面片段。`design/archive` 保留初代原型、首轮三方案和截图。`outputs` 为可直接打开的离线页面。`tools` 提供构建脚本。`work` 仅存临时验证文件。
 
 使用 Python 3 运行 `python tools/build_ui.py` 合成单文件原型。安装 Markdown、beautifulsoup4 后运行 `python tools/build_reader.py` 更新阅读版。
 
-新对话可从总纲第 01 节了解现状。下一阶段为 M1，先在无界面环境实现和测试调度内核。
+新对话可从总纲第 01 节了解现状。下一阶段为 M2，开发 Windows 桌面端的可视化编辑器。
 
 ## 版本管理
 
