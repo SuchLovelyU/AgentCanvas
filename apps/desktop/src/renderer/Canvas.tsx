@@ -143,6 +143,22 @@ function Board({ flow, edit, open, onDelete }: Props) {
     <div
       ref={area}
       className="canvas"
+      onDoubleClickCapture={(e) => {
+        // A selection change can briefly retarget the second click to the pane.
+        if (!(e.target as Element).classList.contains('react-flow__pane')) return;
+        const hit = Array.from(
+          area.current!.querySelectorAll<HTMLElement>('.react-flow__node'),
+        ).find((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            e.clientX >= r.left &&
+            e.clientX <= r.right &&
+            e.clientY >= r.top &&
+            e.clientY <= r.bottom
+          );
+        });
+        if (hit?.dataset.id) open?.(hit.dataset.id);
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') close();
       }}
@@ -225,11 +241,27 @@ function Board({ flow, edit, open, onDelete }: Props) {
         }
       />
       <div className="tools glass row">
-        <button title="缩小" onClick={() => rf.zoomOut()}>
+        <button
+          title="缩小"
+          onClick={async () => {
+            await rf.zoomOut();
+            edit((d) => {
+              d.view = rf.getViewport();
+            });
+          }}
+        >
           <Minus />
         </button>
         <small>{Math.round(zoom * 100)}%</small>
-        <button title="放大" onClick={() => rf.zoomIn()}>
+        <button
+          title="放大"
+          onClick={async () => {
+            await rf.zoomIn();
+            edit((d) => {
+              d.view = rf.getViewport();
+            });
+          }}
+        >
           <Plus />
         </button>
         <button

@@ -1,3 +1,4 @@
+import { workspaceStore } from './store';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +39,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('studio:info', (e) => {
     trusted(e);
     return info();
+  });
+  const store = workspaceStore(join(app.getPath('userData'), 'studio-v1.json'));
+  ipcMain.handle('studio:load', (e) => {
+    trusted(e);
+    return store.load();
+  });
+  ipcMain.handle('studio:save', (e, data) => {
+    trusted(e);
+    store.save(data);
   });
   win.once('ready-to-show', () => win.show());
   await win.loadURL(page);

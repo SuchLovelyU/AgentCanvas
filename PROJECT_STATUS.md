@@ -1,6 +1,6 @@
 # AgentCanvas 项目交接
 
-**M2.2 已通过。** 画布可编辑，下一步是 M2.3 节点大页与草稿恢复。M0 与 M1 仍未集成。
+**M2.3 已通过。** 可恢复本地工作区，下一步是 M2.4 模拟运行与只读记录。M0 与 M1 仍未集成。
 
 本页基于 `main` 的 `a3f3bce` 整理。接手前先用 `git status --short --branch` 和 `git log -3 --oneline` 检查后续改动。产品范围见[总纲](docs/product/AgentCanvas-PRD.md)，验收编号见[首版规格](docs/product/AgentCanvas-MVP.md)。
 

@@ -1,73 +1,126 @@
-import { useState } from 'react';
-import { Workflow, Plus, Search, LayoutGrid, ChevronDown, Lock } from 'lucide-react';
-import { Brand, Toggle, Sidebar } from './ui';
-import { example } from '../shared/model';
+import { useState, useEffect, type ComponentProps } from 'react';
 import { produce } from 'immer';
-import { insert, type Edit } from '../shared/graph';
+import { Lock, Plus } from 'lucide-react';
+import { Brand, Toggle } from './ui';
 import { Canvas } from './Canvas';
-export function App() {
-  const [hide, set] = useState(false);
-  const [flow, setFlow] = useState(example);
-  const edit: Edit = (fn) => setFlow(produce(fn));
+import { Navigation, Editor, Library, Tabs, Prompt, type Ask } from './Workspace';
+import { focus, dismiss, type Space, type Change } from '../shared/space';
+import { insert, remove, type Edit } from '../shared/graph';
+import './workspace.css';
+export function App({ start }: { start: Space }) {
+  const [s, set] = useState(start);
+  const [error, fail] = useState(false);
+  const [prompt, show] = useState<ComponentProps<typeof Prompt>>();
+  const ask: Ask = (text, choices, value, onName) =>
+    show({ text, choices, value, onName, close: () => show(undefined) });
+  const change: Change = (fn) => set((prev) => produce(prev, fn));
+  useEffect(() => {
+    let active = true;
+    window.studio.save(s).then(
+      () => {
+        if (active) fail(false);
+      },
+      () => {
+        if (active) fail(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [s]);
+  const flow = s.flows.find((p) => p.id === s.current)!;
+  const edit: Edit = (fn) =>
+    change((d) => {
+      fn(d.flows.find((p) => p.id === flow.id)!);
+    });
+  const select = (id: string) =>
+    change((d) => {
+      d.current = id;
+      d.active = '';
+    });
+  const active = s.tabs.find((t) => t.key === s.active);
+  const toggle = () =>
+    change((d) => {
+      d.hidden = !d.hidden;
+    });
+  const common = { s, change, ask, toggle };
+  function del(ids: string[]) {
+    const keys = ids.map((id) => flow.id + ':' + id);
+    const drop = () =>
+      change((d) => {
+        for (const key of keys) dismiss(d, key);
+        remove(d.flows.find((p) => p.id === flow.id)!, ids);
+      });
+    if (s.tabs.some((t) => keys.includes(t.key) && t.draft))
+      ask('删除节点并放弃未保存的修改？', { 删除: drop });
+    else drop();
+  }
   return (
     <>
       <Brand />
       <main>
-        {!hide && (
-          <Sidebar>
-            <button disabled>
-              <Plus />
-              新建流水线
-            </button>
-            <button disabled>
-              <Search />
-              搜索
-            </button>
-            <button disabled>
-              <LayoutGrid />
-              节点库
-            </button>
-            <small className="legend">流水线</small>
-            <button className="selected">
-              <ChevronDown />
-              <Workflow />
-              {flow.name}
-            </button>
-          </Sidebar>
-        )}
+        {!s.hidden && <Navigation {...common} select={select} />}
         <section>
-          <div className="bar row">
-            <Toggle click={() => set(!hide)} />
-            <b>{flow.name}</b>
-            <small>{flow.nodes.length} 个节点</small>
-            <i />
-            <small>本地草稿</small>
-            <button onClick={() => edit((d) => insert(d, crypto.randomUUID(), { x: 404, y: 144 }))}>
-              <Plus />
-              添加节点
-            </button>
-          </div>
-          <div className="stage">
-            <Canvas flow={flow} edit={edit} />
-            <div className="composer glass">
-              <textarea
-                aria-label="全局任务"
-                value={flow.task}
-                onChange={(e) => {
-                  const t = e.target.value;
-                  edit((d) => {
-                    d.task = t;
-                  });
-                }}
-              />
-              <small className="row">
-                <Lock />
-                无文件访问
-              </small>
-            </div>
-          </div>
+          {error && <div role="alert">保存失败，请检查用户数据目录的写入权限与剩余空间。</div>}
+          {(s.tabs.length > 0 || s.active === 'library') && <Tabs {...common} flow={flow} />}
+          {active ? (
+            <Editor key={active.key} {...common} t={active} />
+          ) : s.active === 'library' ? (
+            <Library {...common} flow={flow} />
+          ) : (
+            <>
+              <div className="bar row">
+                <Toggle click={toggle} />
+                <b className="clip">{flow.name}</b>
+                <small>{flow.nodes.length} 个节点</small>
+                <i />
+                <small>本地草稿</small>
+                <button
+                  onClick={() =>
+                    edit((d) => {
+                      insert(d, crypto.randomUUID(), {
+                        x: Math.max(-340, ...Object.values(d.positions).map((p) => p.x)) + 340,
+                        y: 144,
+                      });
+                      delete d.view;
+                    })
+                  }
+                >
+                  <Plus />
+                  添加节点
+                </button>
+              </div>
+              <div className="stage">
+                <Canvas
+                  key={flow.id}
+                  flow={flow}
+                  edit={edit}
+                  open={(id) => change((d) => focus(d, flow.id, id))}
+                  onDelete={del}
+                />
+                <div className="composer glass">
+                  <textarea
+                    aria-label="全局任务"
+                    placeholder="输入全局任务"
+                    value={flow.task}
+                    onChange={(e) => {
+                      const t = e.target.value;
+                      edit((d) => {
+                        d.task = t;
+                      });
+                    }}
+                  />
+                  <small className="row">
+                    <Lock />
+                    无文件访问
+                  </small>
+                </div>
+              </div>
+            </>
+          )}
         </section>
       </main>
+      {prompt && <Prompt {...prompt} />}
     </>
   );
 }
