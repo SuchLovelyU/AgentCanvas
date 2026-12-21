@@ -1,6 +1,8 @@
 import type { Step, Workflow } from '@agentcanvas/engine';
 export type Role = Omit<Step, 'id'> & { summary: string; icon: number };
 export type Pipeline = {
+  selection?: string[];
+  view?: { x: number; y: number; zoom: number };
   id: string;
   name: string;
   task: string;

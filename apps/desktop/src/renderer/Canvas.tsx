@@ -1,15 +1,29 @@
+import { useState, useRef, useEffect } from 'react';
 import {
   ReactFlow,
-  Background,
   Handle,
   Position,
   MarkerType,
+  ReactFlowProvider,
+  useReactFlow,
+  useViewport,
   type NodeProps,
   type Node,
+  SelectionMode,
 } from '@xyflow/react';
-import { Terminal } from 'lucide-react';
+import {
+  Terminal,
+  Maximize,
+  Plus,
+  Minus,
+  Copy,
+  Trash,
+  SquareDashed,
+  MousePointer2,
+} from 'lucide-react';
 import { Avatar } from './ui';
 import type { Pipeline, Role } from '../shared/model';
+import { duplicate, insert, remove, validate, label, type Edit, type Point } from '../shared/graph';
 type CardNode = Node<Role & { index: number }, 'card'>;
 function Card({ data, selected }: NodeProps<CardNode>) {
   return (
@@ -33,32 +47,263 @@ function Card({ data, selected }: NodeProps<CardNode>) {
   );
 }
 const nodeTypes = { card: Card };
-export function Canvas({ flow }: { flow: Pipeline }) {
+
+type Props = {
+  flow: Pipeline;
+  edit: Edit;
+  open?: (id: string) => void;
+  onDelete?: (ids: string[]) => void;
+};
+const fit = { padding: 0.055, maxZoom: 1.1 };
+export function Canvas(props: Props) {
+  return (
+    <ReactFlowProvider>
+      <Board {...props} />
+    </ReactFlowProvider>
+  );
+}
+function Board({ flow, edit, open, onDelete }: Props) {
+  const area = useRef<HTMLDivElement>(null);
+  const rf = useReactFlow();
+  const { zoom } = useViewport();
+  const [popup, show] = useState<Point & { id?: string; menu?: boolean; edge?: number }>();
+  const [error, warn] = useState('');
+  const [box, toggle] = useState(false);
+  const selected = flow.selection ?? [];
   const nodes: CardNode[] = flow.nodes.map((n, index) => ({
     id: n.id,
     type: 'card',
     position: flow.positions[n.id]!,
+    selected: selected.includes(n.id),
     data: { ...n, index },
   }));
+  const current = flow.nodes.find((n) => n.id === popup?.id);
+  const edge = popup?.edge === undefined ? undefined : flow.edges[popup.edge];
+  function close() {
+    show(undefined);
+    warn('');
+  }
+  function del(ids: string[]) {
+    if (edge)
+      edit((d) => {
+        d.edges.splice(popup!.edge!, 1);
+      });
+    else if (onDelete) onDelete(ids);
+    else edit((d) => remove(d, ids));
+    close();
+  }
+  function copy(ids: string[]) {
+    edit((d) => duplicate(d, ids));
+    close();
+  }
+  function add(at?: Point) {
+    const r = area.current!.getBoundingClientRect();
+    const location = rf.screenToFlowPosition(
+      at ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 },
+    );
+    const id = crypto.randomUUID();
+    edit((d) => insert(d, id, { x: location.x - 130, y: location.y - 75 }));
+    close();
+  }
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if ((e.target as HTMLElement).closest('input,textarea,select,dialog,button')) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'Enter' && selected.length === 1) open?.(selected[0]!);
+      if (e.ctrlKey && e.key === 'd') {
+        e.preventDefault();
+        copy(selected);
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') del(selected);
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  useEffect(() => {
+    const resize = new ResizeObserver(() => {
+      close();
+      if (!flow.view) void rf.fitView(fit);
+    });
+    resize.observe(area.current!);
+    return () => resize.disconnect();
+  }, [rf, !!flow.view]);
+  function menu(e: { preventDefault: () => void; clientX: number; clientY: number }, id?: string) {
+    e.preventDefault();
+    show({ menu: true, id, x: e.clientX, y: e.clientY });
+  }
+  const ids = current && !selected.includes(current.id) ? [current.id] : selected;
+  const bounds = area.current?.getBoundingClientRect();
+  const w = popup?.menu ? 164 : 266;
+  const related = (input: boolean) =>
+    flow.edges
+      .filter((e) => (input ? e.to : e.from) === current?.id)
+      .map((e) => label(flow, input ? e.from : e.to))
+      .join('、') || '无';
   return (
-    <div className="canvas">
+    <div
+      ref={area}
+      className="canvas"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+    >
       <ReactFlow
         nodes={nodes}
         nodeTypes={nodeTypes}
-        edges={flow.edges.map(({ from, to }) => ({
-          id: from + '-' + to,
+        edges={flow.edges.map(({ from, to }, index) => ({
+          id: from + ':' + to,
           source: from,
           target: to,
           markerEnd: { type: MarkerType.Arrow, color: '#afb6c2' },
-          style: { stroke: '#afb6c2', strokeWidth: 2 },
+          style: { stroke: index === popup?.edge ? '#68748a' : '#afb6c2', strokeWidth: 2 },
         }))}
-        nodesConnectable={false}
-        nodesDraggable={false}
-        fitView
-        fitViewOptions={{ padding: 0.05, maxZoom: 1.1 }}
-      >
-        <Background gap={20} size={1.15} color="#dedfda" />
-      </ReactFlow>
+        minZoom={0.15}
+        maxZoom={2}
+        defaultViewport={flow.view}
+        fitView={!flow.view}
+        fitViewOptions={fit}
+        selectionMode={SelectionMode.Partial}
+        selectionOnDrag={box}
+        panOnDrag={box ? [1] : true}
+        multiSelectionKeyCode={['Control', 'Meta']}
+        deleteKeyCode={null}
+        zoomOnDoubleClick={false}
+        onNodesChange={(changes) =>
+          edit((d) => {
+            for (const c of changes) {
+              if (c.type === 'position' && c.position) d.positions[c.id] = c.position;
+              if (c.type === 'select') {
+                const set = new Set(d.selection);
+                if (c.selected) set.add(c.id);
+                else set.delete(c.id);
+                d.selection = [...set];
+              }
+            }
+          })
+        }
+        onMoveStart={close}
+        onMoveEnd={(e, v) => {
+          if (e)
+            edit((d) => {
+              d.view = v;
+            });
+        }}
+        onNodeDragStart={close}
+        onSelectionStart={close}
+        onConnectStart={close}
+        onConnect={({ source: from, target: to }) => {
+          const edges = [...flow.edges, { from, to }];
+          const problem = validate({ ...flow, edges }, true);
+          if (problem) warn(problem);
+          else
+            edit((d) => {
+              d.edges = edges;
+            });
+        }}
+        onPaneClick={close}
+        onPaneContextMenu={(e) => menu(e as React.MouseEvent)}
+        onNodeContextMenu={(e, n) => menu(e, n.id)}
+        onNodeDoubleClick={(_, n) => {
+          close();
+          open?.(n.id);
+        }}
+        onNodeClick={(e, n) => {
+          if (e.ctrlKey || e.shiftKey || e.metaKey) return close();
+          const r = e.currentTarget.getBoundingClientRect();
+          show({
+            id: n.id,
+            x: r.right + 278 > innerWidth ? r.left - 278 : r.right + 12,
+            y: r.top + r.height / 2 - 110,
+          });
+        }}
+        onEdgeClick={(e, l) =>
+          show({
+            x: e.clientX,
+            y: e.clientY,
+            edge: flow.edges.findIndex((a) => a.from === l.source && a.to === l.target),
+          })
+        }
+      />
+      <div className="tools glass row">
+        <button title="缩小" onClick={() => rf.zoomOut()}>
+          <Minus />
+        </button>
+        <small>{Math.round(zoom * 100)}%</small>
+        <button title="放大" onClick={() => rf.zoomIn()}>
+          <Plus />
+        </button>
+        <button
+          title="适应画布"
+          onClick={() => {
+            edit((d) => {
+              delete d.view;
+            });
+            void rf.fitView(fit);
+          }}
+        >
+          <Maximize />
+        </button>
+        <button
+          title={box ? '平移' : '框选'}
+          className={box ? 'selected' : ''}
+          onClick={() => toggle(!box)}
+        >
+          {box ? <MousePointer2 /> : <SquareDashed />}
+        </button>
+        <button title="新建节点" onClick={() => add()}>
+          <Plus />
+        </button>
+      </div>
+      {error && (
+        <button role="alert" className="notice glass" onClick={close}>
+          {error}
+        </button>
+      )}
+      {popup && bounds && (
+        <div
+          className="popup glass"
+          style={{
+            width: w,
+            left: Math.max(bounds.left + 5, Math.min(innerWidth - w - 8, popup.x)),
+            top: Math.max(bounds.top + 4, Math.min(innerHeight - 250, popup.y)),
+          }}
+        >
+          {popup.menu ? (
+            <>
+              {current ? (
+                <>
+                  {open && <button onClick={() => open(current.id)}>编辑节点</button>}
+                  <button onClick={() => copy(ids)}>
+                    <Copy />
+                    复制节点
+                  </button>
+                  <button onClick={() => del(ids)}>
+                    <Trash />
+                    删除节点
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => add(popup)}>
+                  <Plus />
+                  添加节点
+                </button>
+              )}
+            </>
+          ) : current ? (
+            <>
+              <b>{current.role || '未命名'}</b>　<small>模拟 Worker</small>
+              <p>{current.instructions || '尚未填写指令'}</p>
+              <div className="clip">上游　{related(true)}</div>
+              <div className="clip">下游　{related(false)}</div>
+            </>
+          ) : edge ? (
+            <>
+              {label(flow, edge.from)} → {label(flow, edge.to)}
+              <button onClick={() => del([])}>断开连接</button>
+            </>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
