@@ -4,6 +4,8 @@ Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的
 
 ## 从这里开始
 
+先看[项目交接](PROJECT_STATUS.md)，了解已验证的范围、剩余问题和下一步任务。
+
 - [M1 调度验收报告](docs/validation/M1.md) 可复算并行时间，查看重试、取消与断连结果。
 - [调度器架构决策](docs/decisions/0002-coordinator.md) 介绍状态裁决、执行名额与消息去重。
 - [引擎源码](packages/engine/src/coordinator.ts) 与 [模拟执行器](packages/engine/simulation/harness.ts) 可独立运行和测试。
@@ -35,7 +37,7 @@ pnpm demo
 
 使用 Python 3 运行 `python tools/build_ui.py` 合成单文件原型。安装 Markdown、beautifulsoup4 后运行 `python tools/build_reader.py` 更新阅读版。
 
-新对话可从总纲第 01 节了解现状。下一阶段为 M2，开发 Windows 桌面端的可视化编辑器。
+阶段结束时更新[项目交接](PROJECT_STATUS.md)。验收证据放在 `docs/validation`，技术选择和理由放在 `docs/decisions`。
 
 ## 版本管理
 
