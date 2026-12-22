@@ -55,7 +55,9 @@ button:disabled {
   opacity: 0.56;
   cursor: default;
 }
-button:enabled:hover,
+button:enabled:hover:not(
+    :where(.glass, .float, .glass button, .float button, #scenarioMenu button)
+  ),
 button.selected {
   background: var(--hover);
 }
@@ -134,17 +136,6 @@ aside .legend {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
-.user span {
-  display: grid;
-  place-items: center;
-  background: var(--soft);
-  color: var(--accent);
-  width: 29px;
-  height: 29px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 600;
-}
 section {
   border-left: 1px solid var(--line);
   background: white;
@@ -174,8 +165,7 @@ section {
 .stage {
   display: flex;
   flex-direction: column;
-  padding-bottom: 164px;
-  background: radial-gradient(#dedfda 1px, var(--bg) 1px) 0 0/20px 20px;
+  isolation: isolate;
 }
 .glass {
   background: #fffffff7;
@@ -187,60 +177,94 @@ section {
     inset 0 -2px 4px #8a96b114;
   border-radius: 24px;
 }
-.card {
+.nodeSurface {
   position: relative;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #dce2ec;
+  border-radius: 13px;
+  box-shadow:
+    0 4px 12px #2338550a,
+    0 1px 3px #23385506;
+}
+.nodeSurface::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 13px;
+  border-radius: 13px 13px 0 0;
+  border-top: 3px solid color-mix(in srgb, var(--role-color, #617398) 70%, white);
+  pointer-events: none;
+}
+.card {
   width: 260px;
   height: 150px;
-  padding: 19px;
-  color: #232838;
+  padding: 21px 19px 16px;
 }
-.card.chosen {
-  --outline: 0 0 0 1px #8594af65;
+.card:is(:hover, .chosen) {
+  border-color: #a2aec3;
+}
+.nodeTitle {
+  line-height: 24px;
+  gap: 9px;
+}
+/* The visual center of Microsoft YaHei UI sits below the line box center. */
+.nodeTitle .avatar,
+.nodeTitle small {
+  position: relative;
+  top: 1px;
 }
 .card b {
   font-size: 16px;
 }
 .card small {
-  font: 11px Consolas;
+  font:
+    12px/20px Consolas,
+    monospace;
+  color: inherit;
 }
 .avatar {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
   flex: none;
-  width: 37px;
-  height: 36px;
-  border-radius: 12px;
-  color: #566687;
-  background: linear-gradient(140deg, #fafbfc, #dfe5f3);
-  box-shadow:
-    0 1px 2px #38496c23,
-    inset 0 -1px 2px #39486515;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  color: var(--ink);
 }
 .icon0 {
-  color: #3474d4;
-  background: linear-gradient(140deg, #fff, #dae5f6);
+  --role-color: #3975d3;
 }
 .icon1 {
-  color: #9650d3;
-  background: linear-gradient(140deg, #fff, #eadff6);
+  --role-color: #9254cd;
 }
 .icon2 {
-  color: #d36b11;
-  background: linear-gradient(140deg, #fff, #f6e6d8);
+  --role-color: #cb691e;
 }
 .icon3 {
-  color: #546abc;
+  --role-color: #5664bc;
 }
 .card p {
-  margin: 14px 0;
+  margin: 17px 0;
   height: 19px;
   font-size: 13px;
-  color: #555f74;
+}
+.agentLogo {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+.workerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 .foot {
+  line-height: 18px;
   border-top: 1px solid #ecedf0;
   padding-top: 12px;
-  color: #68738a;
   gap: 6px;
   font-size: 12px;
 }
@@ -286,9 +310,6 @@ section {
   }
 }
 @media (max-height: 700px) {
-  .stage {
-    padding-bottom: 144px;
-  }
   .composer {
     bottom: 48px;
   }
@@ -298,7 +319,7 @@ section {
 }
 .tools {
   position: absolute;
-  bottom: -148px;
+  bottom: 16px;
   left: 18px;
   padding: 4px 8px;
   gap: 1px;
@@ -364,12 +385,12 @@ section {
 .react-flow__attribution {
   bottom: 2px;
 }
-.react-flow__node.dragging .card {
-  box-shadow: var(--shadow);
+.react-flow__node.dragging {
+  will-change: transform;
 }
 @media (max-height: 700px) {
   .tools {
-    bottom: -140px;
+    bottom: 6px;
   }
 }
 .sidebar {
@@ -426,7 +447,7 @@ section {
   border-radius: 8px;
 }
 /* Scheme A, from design/prototype/glass.html. The rim is independent of the contents. */
-.stage :is(.card, .tools, .composer, .timeline) {
+.stage :is(.tools, .composer, .timeline, .float) {
   --rim:
     inset 1px 1px 1px white, inset -1px -1px 1px #ffffffbf, inset 0 -3px 5px #364b7214,
     inset 0 0 13px #ffffff98;
@@ -436,15 +457,7 @@ section {
   background: linear-gradient(155deg, #ffffffcf, #ffffff94);
   backdrop-filter: blur(14px) saturate(135%);
 }
-.stage .card {
-  background:
-    radial-gradient(ellipse 85% 66% at 6% -12%, #fffb, transparent),
-    linear-gradient(142deg, #ffffffad, #ffffff55 46%, #ffffff8a 86%, #ffffffc4);
-  backdrop-filter: blur(9px) saturate(138%);
-  border-radius: 22px;
-  color: #202433;
-}
-.stage :is(.card, .composer, .timeline)::before {
+.stage :is(.composer, .timeline, .float)::before {
   content: '';
   position: absolute;
   inset: -1px;
@@ -466,33 +479,68 @@ section {
     linear-gradient(white 0 0);
   mask-composite: exclude;
 }
-.stage .card:hover {
-  --outline: 0 0 0 1.5px #7784a44d;
-  --ambient: 0 11px 28px -10px #29395740;
-}
-.stage .card.running {
-  --outline: 0 0 0 1px #7495d5aa, 0 0 0 4px #8599d51a;
-}
 .stage .card .react-flow__handle {
   box-shadow: 0 0 0 2px #ffffffa6;
-}
-.stage .avatar {
-  box-shadow:
-    inset 0 1px 1px white,
-    inset 0 -1px 2px color-mix(in srgb, currentColor 18%, transparent),
-    0 1px 2px #2634480c;
 }
 .stage .tools {
   border-radius: 20px;
 }
-.tools button:enabled:hover {
-  border-radius: 50%;
-  background: white;
-}
 .stage .composer:focus-within {
   --outline: 0 0 0 1px #aab4c6;
 }
-.stage .react-flow__node.dragging .card {
-  backdrop-filter: none;
-  background: #ffffffef;
+.canvasHeader {
+  position: absolute;
+  inset: 18px 20px auto;
+  pointer-events: none;
+  gap: 10px;
+}
+.canvasHeader .float {
+  position: relative;
+  pointer-events: auto;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 22px;
+  justify-content: center;
+  color: #30394b;
+}
+.canvasHeader .flowTitle {
+  min-width: 0;
+  padding: 0 17px;
+  gap: 12px;
+}
+.flowTitle b {
+  font-size: 15px;
+}
+.flowTitle small {
+  white-space: nowrap;
+  color: #748094;
+}
+.stage .composer {
+  background: linear-gradient(155deg, #ffffffd9, #f7f9ffac);
+  backdrop-filter: blur(22px) saturate(145%);
+  --ambient: 0 16px 38px -10px #26385938, 0 3px 8px #2538560c;
+}
+header:has(.captionButtons) {
+  position: relative;
+}
+body:has(dialog:modal) header {
+  app-region: no-drag;
+}
+.captionButtons {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  app-region: no-drag;
+}
+.captionButtons button {
+  width: 46px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  outline-offset: -3px;
+  cursor: default;
+}
+.captionButtons button:last-child:enabled:hover {
+  background: #c42b1c;
+  color: white;
 }

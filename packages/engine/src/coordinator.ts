@@ -1,4 +1,5 @@
 import { compile, type Plan, type Workflow } from './graph.ts';
+import { projectOutput, validOutput } from './output.ts';
 import { decodeReport } from './contracts.ts';
 import type {
   Address,
@@ -204,11 +205,19 @@ export class Coordinator {
       const { run, plan, nodes } = state;
       const node = nodes.get(nodeId)!;
       const step = plan.steps.get(nodeId)!;
-      const upstream = plan.parents.get(nodeId)!.map((parent) => {
-        const source = nodes.get(parent)!.attempts.at(-1)!;
-        if (source.result?.type !== 'succeeded') throw new Error('uncommitted dependency');
-        return { nodeId: parent, attemptId: source.command.attemptId, text: source.result.text };
-      });
+      const upstream = run.workflow.edges
+        .filter((link) => link.to === nodeId && link.kind !== 'sequence')
+        .map((link) => {
+          const parent = link.from;
+          const source = nodes.get(parent)!.attempts.at(-1)!;
+          if (source.result?.type !== 'succeeded') throw new Error('uncommitted dependency');
+          return {
+            nodeId: parent,
+            attemptId: source.command.attemptId,
+            ...(link.kind ? { kind: link.kind } : {}),
+            text: projectOutput(source.result.text, plan.steps.get(parent)!, link),
+          };
+        });
       const attemptId = `attempt-${++this.serial}`;
       const command: Execute = {
         type: 'execute',
@@ -221,10 +230,16 @@ export class Coordinator {
         workspaceRef: attemptId,
         policy: { mode: 'read-only', timeoutMs: 300000 },
         input: {
-          task: run.workflow.task,
+          task: step.originalInput === false ? '' : run.workflow.task,
+          ...(step.originalInput !== false && run.workflow.attachments?.length
+            ? { attachments: run.workflow.attachments }
+            : {}),
           role: step.role,
           instructions: step.instructions,
           ...(step.expectedOutput !== undefined ? { expectedOutput: step.expectedOutput } : {}),
+          ...(step.outputs?.length ? { outputs: step.outputs } : {}),
+          ...(step.capabilities?.length ? { capabilities: step.capabilities } : {}),
+          ...(step.agent ? { agent: step.agent } : {}),
           upstream,
         },
       };
@@ -293,7 +308,11 @@ export class Coordinator {
       }
       return;
     }
-    const report = message;
+    let report = message;
+    if (message.type === 'succeeded' && !validOutput(message.text, command.input.outputs)) {
+      const { text, ...frame } = message;
+      report = { ...frame, type: 'failed', code: text.trim() ? 'invalid-output' : 'empty-output' };
+    }
     seen.add(report.eventId);
     attempt.seq = report.seq;
     this.log(state, { type: 'report', report });
@@ -304,10 +323,7 @@ export class Coordinator {
     if (report.type === 'started') attempt.startedAt ??= this.now();
     // A result is provisional until the worker confirms release of its resources.
     if (node.status !== 'cancelling' && !attempt.result) {
-      if (report.type === 'succeeded')
-        attempt.result = report.text.trim()
-          ? { type: 'succeeded', text: report.text }
-          : { type: 'failed', code: 'empty-output' };
+      if (report.type === 'succeeded') attempt.result = { type: 'succeeded', text: report.text };
       if (report.type === 'failed') attempt.result = { type: 'failed', code: report.code };
     }
     if (report.type !== 'stopped') return;

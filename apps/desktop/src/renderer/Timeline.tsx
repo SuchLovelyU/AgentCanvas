@@ -1,3 +1,4 @@
+import { useLabels } from './language';
 import { useState, useEffect } from 'react';
 import { Play, Pause, StepBack, StepForward, X } from 'lucide-react';
 import type { RecordView } from '../shared/records';
@@ -44,6 +45,8 @@ export function Timeline({
   max: number;
   exit: () => void;
 }) {
+  const tr = useLabels();
+
   const [playing, play] = useState(false);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
@@ -67,11 +70,11 @@ export function Timeline({
   };
   return (
     <div className="timeline glass row">
-      <button title="上一步" disabled={!cursor} onClick={() => step(cursor - 1)}>
+      <button title={tr('上一步')} disabled={!cursor} onClick={() => step(cursor - 1)}>
         <StepBack />
       </button>
       <button
-        title={playing ? '暂停' : '播放'}
+        title={playing ? tr('暂停') : tr('播放')}
         onClick={() => {
           if (cursor === max) seek(0);
           play(!playing);
@@ -79,12 +82,12 @@ export function Timeline({
       >
         {playing ? <Pause /> : <Play />}
       </button>
-      <button title="下一步" disabled={cursor === max} onClick={() => step(cursor + 1)}>
+      <button title={tr('下一步')} disabled={cursor === max} onClick={() => step(cursor + 1)}>
         <StepForward />
       </button>
       <input
         type="range"
-        aria-label="回放进度"
+        aria-label={tr('回放进度')}
         min={0}
         max={max}
         value={cursor}
@@ -93,7 +96,7 @@ export function Timeline({
       <small>
         {cursor} / {max}
       </small>
-      <button title="退出回放" onClick={exit}>
+      <button title={tr('退出回放')} onClick={exit}>
         <X />
       </button>
     </div>

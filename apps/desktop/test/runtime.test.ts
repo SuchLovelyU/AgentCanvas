@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/main/runtime.ts';
 import { example } from '../src/shared/model.ts';
-import { config, initial, workspace } from '../src/shared/space.ts';
+import { config, initial, workspace, upgradeInputs } from '../src/shared/space.ts';
 import { workflow, validate } from '../src/shared/graph.ts';
 const start = () => ({
   type: 'start',
@@ -19,6 +19,8 @@ test('wiring checks allow drafts but reject cycles and duplicate edges', () => {
   assert.match(validate(p, true), /已存在/);
   p.edges.pop();
   p.edges.push({ from: 'D', to: 'A' });
+  assert.match(validate(p, true), /原始输入/);
+  p.nodes[0]!.originalInput = false;
   assert.match(validate(p, true), /循环依赖.*汇总验收/);
   assert.equal('positions' in workflow(p), false);
 });
@@ -63,4 +65,19 @@ test('a previous session cannot be overwritten by replaying its identifier', () 
   );
   assert.throws(() => runtime.control(start()), /已归档/);
   assert.equal(runtime.active().length, 0);
+});
+
+test('migrate only legacy roots to original input and preserve explicit choices', () => {
+  const space = initial();
+  const flow = space.flows[0]!;
+  delete flow.nodes[0]!.originalInput;
+  upgradeInputs(space);
+  assert.deepEqual(
+    flow.nodes.map((n) => n.originalInput),
+    [true, false, false, false],
+  );
+  flow.nodes[0]!.originalInput = false;
+  flow.edges = [];
+  upgradeInputs(space);
+  assert.ok(flow.nodes.every((n) => !n.originalInput));
 });

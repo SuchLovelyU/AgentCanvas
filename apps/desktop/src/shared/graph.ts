@@ -1,3 +1,4 @@
+import { config } from './space.ts';
 import { compile, type Workflow } from '@agentcanvas/engine';
 import type { Pipeline, Role } from './model.ts';
 export type Point = { x: number; y: number };
@@ -7,13 +8,31 @@ export const label = (p: Pipeline, id: string) =>
 export function workflow(p: Pipeline): Workflow {
   return {
     task: p.task,
+    ...(p.attachments?.length ? { attachments: p.attachments } : {}),
     edges: p.edges,
-    nodes: p.nodes.map(({ id, role, instructions, expectedOutput }) => ({
-      id,
-      role,
-      instructions,
-      expectedOutput,
-    })),
+    nodes: p.nodes.map(
+      ({
+        id,
+        role,
+        instructions,
+        expectedOutput,
+        agent,
+        outputs,
+        accepts,
+        capabilities,
+        originalInput,
+      }) => ({
+        originalInput: originalInput ?? false,
+        agent,
+        outputs,
+        accepts,
+        capabilities,
+        id,
+        role,
+        instructions,
+        expectedOutput,
+      }),
+    ),
   };
 }
 export function validate(p: Pipeline, structureOnly = false) {
@@ -21,13 +40,14 @@ export function validate(p: Pipeline, structureOnly = false) {
   // During wiring, missing form fields must not mask a cycle.
   if (structureOnly) {
     g.task = '_';
-    g.nodes = g.nodes.map(({ id }) => ({ id, role: '_', instructions: '_' }));
+    g.nodes = g.nodes.map((n) => ({ ...n, role: n.role || '未命名', instructions: '_' }));
   }
   try {
     compile(g, structureOnly);
     return '';
   } catch (error) {
     const msg = (error as Error).message;
+    if (msg.startsWith('contract ')) return msg.slice(9);
     if (msg.startsWith('cycle '))
       return (
         '循环依赖　' +
@@ -58,8 +78,7 @@ export function insert(
   point: Point,
   role: Role = { role: '新节点', instructions: '', summary: '', icon: 4 },
 ) {
-  const { role: name, summary, instructions, expectedOutput, icon } = role;
-  p.nodes.push({ id, role: name, summary, instructions, expectedOutput, icon });
+  p.nodes.push({ ...config(role), id });
   p.positions[id] = point;
   p.selection = [id];
 }
@@ -72,9 +91,9 @@ export function duplicate(p: Pipeline, ids: string[]) {
       insert(p, id, { x: x + 45, y: y + 45 }, n);
     }
   }
-  for (const { from, to } of [...p.edges])
+  for (const { from, to, ...settings } of [...p.edges])
     if (copies.has(from) && copies.has(to))
-      p.edges.push({ from: copies.get(from)!, to: copies.get(to)! });
+      p.edges.push({ ...settings, from: copies.get(from)!, to: copies.get(to)! });
   p.selection = [...copies.values()];
 }
 export function remove(p: Pipeline, ids: string[]) {

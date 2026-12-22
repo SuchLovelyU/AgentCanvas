@@ -11,14 +11,8 @@
   color: var(--ink);
   font-weight: 600;
 }
-.history.stage {
-  padding-bottom: 62px;
-}
-.history .tools {
-  bottom: -49px;
-}
 .complete,
-.succeeded .foot span {
+.succeeded .foot > span:last-child {
   color: #459465;
 }
 .card.running {
@@ -26,39 +20,6 @@
   box-shadow:
     0 0 0 3px #859ac313,
     var(--shadow);
-}
-.running .foot span {
-  color: #536a97;
-}
-.input {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
-  line-height: 1.7;
-  max-height: 110px;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  flex: none;
-  user-select: text;
-  white-space: pre-wrap;
-}
-.crumb {
-  color: var(--mid);
-  max-width: 170px;
-  min-width: 0;
-}
-.modes {
-  padding: 3px;
-  background: var(--side);
-  border-radius: 10px;
-  gap: 0;
-}
-.modes .picked {
-  background: white;
-  box-shadow: var(--shadow);
-  font-weight: 600;
-}
-.modes button {
-  padding: 6px 12px;
 }
 .event {
   border-top: 1px solid var(--line);
@@ -86,9 +47,74 @@ pre {
   margin: 10px 0 24px;
   user-select: text;
 }
-.composer select {
+.scenarioTrigger {
+  anchor-name: --scenario;
+  max-width: 204px;
   font-size: 12px;
-  max-width: 185px;
+  padding: 5px 9px;
+  gap: 6px;
+  color: #49556c;
+  border-radius: 14px;
+  background: #edf0f690;
+}
+.scenarioTrigger:has(+ :popover-open) {
+  background: #e5eaf3;
+}
+.scenarioTrigger:has(+ :popover-open) svg:last-child {
+  transform: rotate(180deg);
+}
+#scenarioMenu {
+  position: fixed;
+  position-anchor: --scenario;
+  inset: auto;
+  right: anchor(right);
+  bottom: calc(anchor(top) + 10px);
+  width: 232px;
+  max-height: min(390px, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 6px;
+  color: #273246;
+  background: linear-gradient(145deg, #ffffffed, #f8faffdc);
+  backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid white;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px #35487114,
+    0 14px 36px -8px #263a602b,
+    0 3px 8px #263a600a,
+    inset 0 -2px 4px #56678a0c;
+}
+#scenarioMenu button {
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  border-radius: 12px;
+  gap: 10px;
+}
+#scenarioMenu button[aria-checked='true'] {
+  background: #e9edf6;
+}
+
+#scenarioMenu button:focus-visible {
+  outline: 1px solid #8192af;
+  outline-offset: -1px;
+}
+#scenarioMenu .avatar {
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+}
+#scenarioMenu .avatar svg {
+  width: 16px;
+  height: 16px;
+}
+.scenarioLabel {
+  border-top: 1px solid #35487114;
+  margin: 6px 8px 2px;
+  padding: 10px 2px 4px;
+  color: #68748b;
+  font-size: 11px;
 }
 .send {
   background: var(--ink);
@@ -96,25 +122,13 @@ pre {
   border-radius: 50%;
   padding: 6px;
 }
-.send:hover:enabled {
-  background: #383b37;
-}
+
 .transfer pre {
   padding: 8px;
 }
-.bar .clip,
-.tabs button {
+.bar .clip {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.tabs > button {
-  gap: 9px;
-}
-.recordBar b {
-  flex: 0 1 auto;
-}
-.recordBar .modes {
-  flex: none;
 }
 .message {
   padding: 10px 20px;
@@ -123,15 +137,6 @@ pre {
   max-height: 100px;
   overflow: auto;
 }
-@media (max-width: 1120px) {
-  .recordBar .crumb {
-    display: none;
-  }
-  .modes button {
-    padding: 5px 8px;
-  }
-}
-
 .log {
   gap: 7px;
   padding-left: 29px;
@@ -178,10 +183,154 @@ pre {
 .history:has(.timeline) .tools {
   display: none;
 }
-.replay {
-  border-radius: 20px;
-  padding: 7px 14px;
+.history {
+  container-type: inline-size;
 }
-.recordBar .crumb {
-  flex-shrink: 2;
+.recordBar {
+  z-index: 4;
+}
+.recordBar .flowTitle {
+  padding: 0 15px 0 6px;
+  gap: 10px;
+}
+.recordBar .flowTitle button {
+  padding: 6px 8px;
+  border-radius: 16px;
+  min-width: 0;
+  gap: 6px;
+}
+.crumb {
+  color: #65718a;
+  max-width: 148px;
+  flex: none;
+}
+.taskTitle {
+  anchor-name: --task;
+}
+.recordBar .flowTitle small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.recordBar .flowTitle .complete {
+  color: #459465;
+}
+.recordBar .float:not(.flowTitle) {
+  flex: none;
+}
+.recordBar .replay {
+  padding-inline: 15px;
+}
+.recordBar .modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0;
+  padding: 4px;
+  isolation: isolate;
+}
+.modeSlider {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  pointer-events: none;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #fff, #e9eff9a6 56%, #fff);
+  border: 1px solid #ffffffea;
+  box-shadow:
+    inset 1px 1px 2px #fff,
+    inset 0 -2px 3px #6e84a929,
+    0 2px 6px #25335020,
+    0 0 0 1px #54678514;
+  transition: transform 320ms cubic-bezier(0.22, 0.85, 0.26, 1.14);
+}
+.reportView .modeSlider {
+  transform: translateX(100%);
+}
+.modes button {
+  position: relative;
+  justify-content: center;
+  height: 32px;
+  border-radius: 17px;
+  padding: 0 12px;
+  color: #63708a;
+  transition: color 180ms;
+}
+.modes button[aria-pressed='true'] {
+  color: #222a39;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modeSlider,
+  .modes button {
+    transition: none;
+  }
+}
+#taskInput {
+  position: fixed;
+  inset: 118px auto auto max(12px, min(anchor(left), 100vw - 460px));
+  position-anchor: --task;
+  margin: 0;
+  width: min(440px, 80vw);
+  padding: 20px;
+  max-height: 52vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  line-height: 1.75;
+}
+#taskInput small {
+  display: block;
+  margin-bottom: 7px;
+}
+.recordAlerts {
+  position: absolute;
+  z-index: 3;
+  top: 74px;
+  right: 20px;
+  max-width: 85%;
+  max-height: 35%;
+  overflow: auto;
+  padding: 6px;
+}
+.recordAlerts:empty {
+  display: none;
+}
+.recordAlerts .retry {
+  border-radius: 22px;
+  padding: 4px 8px 4px 16px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.reportView > .scroll {
+  padding-top: 78px;
+}
+@container (max-width: 850px) {
+  .crumb span {
+    display: none;
+  }
+  .recordBar .flowTitle {
+    gap: 4px;
+  }
+  .recordBar .modes button {
+    padding: 0 9px;
+  }
+}
+@container (max-width: 670px) {
+  .recordBar {
+    inset: 12px 10px auto;
+    gap: 5px;
+  }
+  .recordBar .modes button,
+  .recordBar .replay {
+    font-size: 0;
+    gap: 0;
+    padding: 0 9px;
+  }
+  .recordBar .flowTitle {
+    padding-right: 8px;
+  }
+  .recordBar .flowTitle small:last-child {
+    display: none;
+  }
 }

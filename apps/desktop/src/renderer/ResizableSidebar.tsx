@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
-const minimum = 180;
-function limits() {
+export const minimum = 180;
+export function limits() {
   return {
     maximum: Math.min(480, window.innerWidth - 680),
     standard: window.innerWidth <= 1100 ? 202 : 244,

@@ -8,11 +8,13 @@ import {
   renameSync,
   existsSync,
 } from 'node:fs';
-import { workspace, type Space } from '../shared/space';
+import { upgradeInputs, workspace, type Space } from '../shared/space';
 export function workspaceStore(file: string) {
   return {
     load(): Space | null {
-      return existsSync(file) ? workspace.parse(JSON.parse(readFileSync(file, 'utf8'))) : null;
+      return existsSync(file)
+        ? upgradeInputs(workspace.parse(JSON.parse(readFileSync(file, 'utf8'))))
+        : null;
     },
     save(value: unknown) {
       const data = JSON.stringify(workspace.parse(value));

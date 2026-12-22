@@ -1,11 +1,20 @@
 import type { Step, Workflow } from '@agentcanvas/engine';
-export type Role = Omit<Step, 'id'> & { summary: string; icon: number };
+export const agents = {
+  mock: '模拟 Worker',
+  codex: 'Codex',
+  claudecode: 'Claude Code',
+  geminicli: 'Gemini CLI',
+  opencode: 'OpenCode',
+};
+export type Agent = keyof typeof agents;
+export type Role = Omit<Step, 'id' | 'agent'> & { summary: string; icon: number; agent?: Agent };
 export type Pipeline = {
   selection?: string[];
   view?: { x: number; y: number; zoom: number };
   id: string;
   name: string;
   task: string;
+  attachments?: Workflow['attachments'];
   nodes: (Role & { id: string })[];
   edges: Workflow['edges'];
   positions: Record<string, { x: number; y: number }>;
@@ -18,6 +27,7 @@ export function example(): Pipeline {
     nodes: [
       {
         id: 'A',
+        originalInput: true,
         icon: 0,
         role: '需求分析师',
         summary: '提取需求与边界条件',

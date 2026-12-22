@@ -1,12 +1,27 @@
+import { attachment } from './attachments.ts';
 import { z } from 'zod';
 import { example, type Pipeline, type Role } from './model.ts';
 const id = z.string().regex(/^[a-zA-Z0-9-]{1,80}$/);
+const interaction = z.enum(['sequence', 'data', 'review']);
 const role = z.object({
   role: z.string(),
   summary: z.string(),
   instructions: z.string(),
   expectedOutput: z.string().optional(),
   icon: z.int(),
+  agent: z.enum(['mock', 'codex', 'claudecode', 'geminicli', 'opencode']).optional(),
+  capabilities: z.array(z.string().max(160)).optional(),
+  originalInput: z.boolean().optional(),
+  accepts: z.array(interaction).optional(),
+  outputs: z
+    .array(
+      z.object({
+        name: z.string(),
+        type: z.enum(['text', 'number', 'boolean', 'list']),
+        description: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 const point = z.object({ x: z.number(), y: z.number() });
 export const pipeline = z
@@ -14,9 +29,17 @@ export const pipeline = z
     id,
     name: z.string(),
     task: z.string(),
+    attachments: z.array(attachment).optional(),
     nodes: z.array(role.extend({ id })),
     positions: z.record(id, point),
-    edges: z.array(z.object({ from: id, to: id })),
+    edges: z.array(
+      z.object({
+        from: id,
+        to: id,
+        kind: interaction.optional(),
+        fields: z.array(z.string()).optional(),
+      }),
+    ),
     selection: z.array(id).optional(),
     view: point.extend({ zoom: z.number().positive() }).optional(),
   })
@@ -32,12 +55,23 @@ export const workspace = z
     active: z.string(),
     collapsed: z.array(id),
     hidden: z.boolean(),
+    language: z.enum(['system', 'zh-CN', 'en']).optional(),
     sidebarWidth: z.number().min(180).max(480).optional(),
   })
   .refine((s) => s.flows.some((p) => p.id === s.current) && s.tabs.every((t) => find(s, t)));
 export type Space = z.infer<typeof workspace>;
 export type Tab = z.infer<typeof tab>;
 export type Change = (fn: (s: Space) => void) => void;
+// Resolve legacy inputs once so disconnecting an edge cannot grant access to the prompt.
+export function upgradeInputs(s: Space) {
+  for (const flow of s.flows) {
+    const incoming = new Set(flow.edges.map((e) => e.to));
+    for (const node of flow.nodes) node.originalInput ??= !incoming.has(node.id);
+  }
+  for (const tab of s.tabs)
+    if (tab.draft) tab.draft.originalInput ??= find(s, tab)?.originalInput ?? false;
+  return s;
+}
 export function initial(): Space {
   return {
     version: 1,
@@ -50,8 +84,8 @@ export function initial(): Space {
     hidden: false,
   };
 }
-export function config({ role, summary, instructions, expectedOutput, icon }: Role): Role {
-  return { role, summary, instructions, expectedOutput, icon };
+export function config(value: Role): Role {
+  return role.parse(value);
 }
 export function find(s: { flows: Pipeline[]; library: (Role & { id: string })[] }, t: Tab) {
   return (t.owner === 'library' ? s.library : s.flows.find((p) => p.id === t.owner)?.nodes)?.find(

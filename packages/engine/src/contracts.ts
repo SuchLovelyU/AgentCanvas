@@ -1,12 +1,13 @@
-import type { Workflow } from './graph.ts';
+import type { Workflow, Step, Interaction } from './graph.ts';
 
 export type Address = { runId: string; nodeId: string; attemptId: string; workerId: 'local' };
-export type Input = {
+export type Input = Pick<Step, 'outputs' | 'capabilities' | 'agent'> & {
   task: string;
+  attachments?: Workflow['attachments'];
   role: string;
   instructions: string;
   expectedOutput?: string;
-  upstream: { nodeId: string; attemptId: string; text: string }[];
+  upstream: { nodeId: string; attemptId: string; text: string; kind?: Interaction }[];
 };
 type Envelope = Address & { protocolVersion: 1; commandId: string };
 export type Execute = Envelope & {

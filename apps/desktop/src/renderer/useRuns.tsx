@@ -31,10 +31,8 @@ export function useRuns(s: Space, change: Change, ask: Ask) {
       d.active = id;
       d.collapsed = d.collapsed.filter((k) => k !== owner);
     });
-  function links(p: Pipeline, q: string) {
-    const list = items.filter(
-      (r) => r.flow.id === p.id && (p.name.includes(q) || r.run.workflow.task.includes(q)),
-    );
+  function links(p: Pipeline) {
+    const list = items.filter((r) => r.flow.id === p.id);
     return list.length
       ? list.map((r) => (
           <RecordLink
@@ -82,11 +80,14 @@ export function useRuns(s: Space, change: Change, ask: Ask) {
     };
     ask('有未保存的节点修改', {
       保存并运行: () => {
+        const candidate = produce(s, commit);
+        const issue = validate(candidate.flows.find((p) => p.id === s.current)!, true);
+        if (issue) return notify(issue);
         change(commit);
-        void launch(produce(s, commit));
+        void launch(candidate);
       },
       按已保存版本运行: () => launch(s),
     });
   }
-  return { links, item, busy, message, notify, submit, fault, inject };
+  return { links, items, open, item, busy, message, notify, submit, fault, inject };
 }

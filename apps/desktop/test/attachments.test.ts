@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileStore } from '../src/main/attachments.ts';
+import { chunkSize } from '../src/shared/attachments.ts';
+
+test('attachments are committed only after every byte has arrived', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'agentcanvas-files-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const files = fileStore(root);
+  const meta = { size: chunkSize + 2, type: 'video/webm', name: 'demo.webm' };
+  const { id } = await files.begin(meta);
+  await files.append(id, new Uint8Array(chunkSize));
+  await assert.rejects(readFile(files.file(id)));
+  await files.append(id, Uint8Array.of(12, 44));
+  await files.finish(id, true);
+  const data = await readFile(files.file(id));
+  assert.equal(data.length, meta.size);
+  assert.deepEqual([...data.subarray(-2)], [12, 44]);
+  const unfinished = await files.begin(meta);
+  await assert.rejects(files.finish(unfinished.id, true));
+  const cancelled = await files.begin(meta);
+  await assert.rejects(files.append(cancelled.id, new Uint8Array(chunkSize + 1)));
+  await files.cancel();
+  assert.deepEqual(await readdir(root), [id]);
+  assert.throws(() => files.file('../abc'));
+  await assert.rejects(files.begin({ ...meta, name: '../demo' }));
+});

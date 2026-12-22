@@ -23,16 +23,33 @@ export class MockWorker {
       () => {
         if (fail) send({ type: 'failed', code: 'MOCK_FIRST_ATTEMPT_FAILED' });
         else {
-          const sources = input.upstream.map((u) => u.text.split('\n')[0]).join('、');
+          const sources = input.upstream
+            .map((u) => (u.kind === 'review' ? '审查：' : '') + u.text.split('\n')[0])
+            .join('、');
           const text = [
             `${input.role}（模拟输出）`,
             input.expectedOutput ? `交付要求：${input.expectedOutput}` : '',
             sources ? `已收到：${sources}` : '',
-            `任务：${input.task}`,
+            input.task ? `任务：${input.task}` : '',
           ]
             .filter(Boolean)
             .join('\n');
-          send({ type: 'succeeded', text });
+          const fields = input.outputs?.map(({ name, type }) => [
+            name,
+            type === 'number'
+              ? input.upstream.length
+              : type === 'boolean'
+                ? true
+                : type === 'list'
+                  ? [input.role]
+                  : `${input.role}的${name}（模拟）`,
+          ]);
+          send({
+            type: 'succeeded',
+            text: fields?.length
+              ? JSON.stringify({ result: text, ...Object.fromEntries(fields) }, null, 2)
+              : text,
+          });
         }
         stop();
       },

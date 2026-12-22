@@ -1,40 +1,60 @@
+import { useLabels } from './language';
+import { agents } from '../shared/model';
+import { interactions, kinds } from './Configuration';
+import type { Link, Interaction } from '@agentcanvas/engine';
 import type { NodeRun } from '@agentcanvas/engine';
 import type { RecordView } from '../shared/records';
 import { status, duration, outcome } from './events';
 import { useState, useRef, useEffect } from 'react';
 import {
   ReactFlow,
+  Background,
   Handle,
   Position,
   MarkerType,
   ReactFlowProvider,
   useReactFlow,
+  useUpdateNodeInternals,
   useViewport,
   type NodeProps,
   type Node,
   SelectionMode,
 } from '@xyflow/react';
-import {
-  Terminal,
-  Maximize,
-  Plus,
-  Minus,
-  Copy,
-  Trash,
-  SquareDashed,
-  MousePointer2,
-} from 'lucide-react';
-import { Avatar } from './ui';
+import { Maximize, Plus, Minus, Copy, Trash, SquareDashed, MousePointer2 } from 'lucide-react';
+import { Avatar, WorkerLabel } from './ui';
 import type { Pipeline, Role } from '../shared/model';
-import { duplicate, insert, remove, validate, label, type Edit, type Point } from '../shared/graph';
+import { duplicate, remove, validate, label, type Edit, type Point } from '../shared/graph';
 type CardNode = Node<Role & { index: number; result?: NodeRun }, 'card'>;
-function Card({ data, selected }: NodeProps<CardNode>) {
+function Card({ id, data, selected }: NodeProps<CardNode>) {
+  const tr = useLabels();
+
+  const refresh = useUpdateNodeInternals();
+  useEffect(() => {
+    refresh(id);
+  }, [id, data.originalInput, refresh]);
   const result = data.result;
   const attempt = result?.attempts.at(-1);
+  let summary = outcome(attempt);
+  if (summary && attempt?.result?.type === 'succeeded' && attempt.command.input.outputs?.length) {
+    try {
+      summary = JSON.parse(summary).result;
+    } catch {
+      summary = data.summary;
+    }
+  }
   return (
-    <div className={'card glass ' + (result?.status ?? '') + ' ' + (selected ? 'chosen' : '')}>
-      <Handle type="target" position={Position.Left} />
-      <div className="row">
+    <div
+      className={
+        'card nodeSurface icon' +
+        data.icon +
+        ' ' +
+        (result?.status ?? '') +
+        ' ' +
+        (selected ? 'chosen' : '')
+      }
+    >
+      {!data.originalInput && <Handle type="target" position={Position.Left} />}
+      <div className="row nodeTitle">
         <Avatar icon={data.icon} />
         <b className="clip">{data.role || '未命名'}</b>
         <i />
@@ -42,14 +62,13 @@ function Card({ data, selected }: NodeProps<CardNode>) {
       </div>
       <p className="clip">
         {attempt?.result?.type === 'failed'
-          ? '模拟执行失败'
-          : (outcome(attempt)?.split('\n')[1] ?? outcome(attempt) ?? data.summary)}
+          ? tr('模拟执行失败')
+          : (summary?.split('\n')[1] ?? summary ?? data.summary)}
       </p>
       <div className="row foot">
-        <Terminal size={14} />
-        模拟 Worker
+        <WorkerLabel agent={data.agent} />
         <i />
-        <span>{result ? status[result.status] : '待执行'}</span>
+        <span>{result ? tr(status[result.status]) : tr('待执行')}</span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -62,9 +81,17 @@ type Props = {
   record?: RecordView;
   edit: Edit;
   open?: (id: string) => void;
+  onAdd?: (at: Point) => void;
   onDelete?: (ids: string[]) => void;
 };
-const fit = { padding: 0.055, maxZoom: 1.1 };
+const boardFit = {
+  padding: { top: '82px', bottom: '176px', left: '28px', right: '28px' },
+  maxZoom: 1.1,
+} as const;
+const historyFit = {
+  padding: { top: '86px', bottom: '68px', left: '28px', right: '28px' },
+  maxZoom: 1.1,
+} as const;
 export function Canvas(props: Props) {
   return (
     <ReactFlowProvider>
@@ -72,7 +99,10 @@ export function Canvas(props: Props) {
     </ReactFlowProvider>
   );
 }
-function Board({ flow, edit, open, onDelete, record }: Props) {
+function Board({ flow, edit, open, onDelete, onAdd, record }: Props) {
+  const tr = useLabels();
+
+  const fit = record ? historyFit : boardFit;
   const area = useRef<HTMLDivElement>(null);
   const rf = useReactFlow();
   const { zoom } = useViewport();
@@ -81,10 +111,14 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
   const [box, toggle] = useState(false);
   // Keep intermediate drag frames local. Persist only the final positions.
   const [moving, move] = useState<Record<string, Point>>({});
+  const [sizes, setSizes] = useState<Record<string, CardNode['measured']>>({});
   const selected = flow.selection ?? [];
   const nodes: CardNode[] = flow.nodes.map((n, index) => ({
     id: n.id,
     type: 'card',
+    // Keep dimensions on controlled updates so React Flow never hides cards to remeasure.
+    measured: sizes[n.id],
+    dragging: !!moving[n.id],
     position: moving[n.id] ?? flow.positions[n.id]!,
     selected: selected.includes(n.id),
     data: { ...n, index, result: record?.run.nodes[index] },
@@ -114,13 +148,9 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
     edit((d) => duplicate(d, ids));
     close();
   }
-  function add(at?: Point) {
-    const r = area.current!.getBoundingClientRect();
-    const location = rf.screenToFlowPosition(
-      at ?? { x: r.left + r.width / 2, y: r.top + r.height / 2 },
-    );
-    const id = crypto.randomUUID();
-    edit((d) => insert(d, id, { x: location.x - 130, y: location.y - 75 }));
+  function add(at: Point) {
+    const location = rf.screenToFlowPosition(at);
+    onAdd?.({ x: location.x - 130, y: location.y - 75 });
     close();
   }
   useEffect(() => {
@@ -152,12 +182,14 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
   }
   const ids = current && !selected.includes(current.id) ? [current.id] : selected;
   const bounds = area.current?.getBoundingClientRect();
-  const w = popup?.menu ? 164 : 266;
+  const w = popup?.menu ? 164 : edge ? 318 : 266;
   const related = (input: boolean) =>
-    flow.edges
-      .filter((e) => (input ? e.to : e.from) === current?.id)
-      .map((e) => label(flow, input ? e.from : e.to))
-      .join('、') || '无';
+    input && current?.originalInput
+      ? tr('原始输入')
+      : flow.edges
+          .filter((e) => (input ? e.to : e.from) === current?.id)
+          .map((e) => label(flow, input ? e.from : e.to))
+          .join('、') || '无';
   return (
     <div
       ref={area}
@@ -187,12 +219,22 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         nodesDraggable={!record}
         nodesConnectable={!record}
         nodeTypes={nodeTypes}
-        edges={flow.edges.map(({ from, to }, index) => ({
+        edges={flow.edges.map(({ from, to, kind = 'data' }, index) => ({
           id: from + ':' + to,
           source: from,
           target: to,
+          label: tr(interactions[kind]),
+          labelStyle: { fill: '#59667b', fontSize: 11 },
+          labelBgPadding: [7, 4],
+          labelBgBorderRadius: 10,
+          labelBgStyle: { fill: '#fff', stroke: '#e1e6ef' },
           markerEnd: { type: MarkerType.Arrow, color: '#afb6c2' },
-          style: { stroke: index === popup?.edge ? '#68748a' : '#afb6c2', strokeWidth: 2 },
+          style: {
+            strokeDasharray:
+              kind === 'sequence' ? '5 5' : kind === 'review' ? '9 4 2 4' : undefined,
+            stroke: index === popup?.edge ? '#68748a' : '#afb6c2',
+            strokeWidth: 2,
+          },
         }))}
         minZoom={0.15}
         maxZoom={2}
@@ -211,6 +253,13 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         zoomActivationKeyCode={null}
         zoomOnDoubleClick={false}
         onNodesChange={(changes) => {
+          const dimensions = changes.filter((c) => c.type === 'dimensions');
+          if (dimensions.length)
+            setSizes((prev) => {
+              const next = { ...prev };
+              for (const c of dimensions) if (c.dimensions) next[c.id] = c.dimensions;
+              return next;
+            });
           if (changes.some((c) => c.type === 'position'))
             move((prev) => {
               const next = { ...prev };
@@ -221,6 +270,12 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
                 }
               return next;
             });
+          if (
+            !changes.some(
+              (c) => c.type === 'select' || (c.type === 'position' && !c.dragging && c.position),
+            )
+          )
+            return;
           edit((d) => {
             for (const c of changes) {
               if (c.type === 'position' && !c.dragging && c.position)
@@ -245,7 +300,10 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         onSelectionStart={close}
         onConnectStart={close}
         onConnect={({ source: from, target: to }) => {
-          const edges = [...flow.edges, { from, to }];
+          const allowed = flow.nodes.find((n) => n.id === to)?.accepts ?? kinds;
+          const kind = kinds.find((k) => allowed.includes(k));
+          if (!kind) return warn('目标节点没有开放交互');
+          const edges = [...flow.edges, { from, to, kind }];
           const problem = validate({ ...flow, edges }, true);
           if (problem) warn(problem);
           else
@@ -276,10 +334,12 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
             edge: flow.edges.findIndex((a) => a.from === l.source && a.to === l.target),
           })
         }
-      />
+      >
+        <Background gap={20} size={1} color="#cbd0da" />
+      </ReactFlow>
       <div className="tools glass row">
         <button
-          title="缩小"
+          title={tr('缩小')}
           onClick={async () => {
             await rf.zoomOut();
             edit((d) => {
@@ -291,7 +351,7 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
         </button>
         <small>{Math.round(zoom * 100)}%</small>
         <button
-          title="放大"
+          title={tr('放大')}
           onClick={async () => {
             await rf.zoomIn();
             edit((d) => {
@@ -302,7 +362,7 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
           <Plus />
         </button>
         <button
-          title="适应画布"
+          title={tr('适应画布')}
           onClick={() => {
             edit((d) => {
               delete d.view;
@@ -313,17 +373,12 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
           <Maximize />
         </button>
         <button
-          title={box ? '平移' : '框选'}
+          title={box ? tr('平移') : tr('框选')}
           className={box ? 'selected' : ''}
           onClick={() => toggle(!box)}
         >
           {box ? <MousePointer2 /> : <SquareDashed />}
         </button>
-        {!record && (
-          <button title="新建节点" onClick={() => add()}>
-            <Plus />
-          </button>
-        )}
       </div>
       {error && (
         <button role="alert" className="notice glass" onClick={close}>
@@ -332,31 +387,31 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
       )}
       {popup && bounds && (
         <div
-          className="popup glass"
+          className={'popup glass' + (edge ? ' linkPanel' : '')}
           style={{
             width: w,
             left: Math.max(bounds.left + 5, Math.min(innerWidth - w - 8, popup.x)),
-            top: Math.max(bounds.top + 4, Math.min(innerHeight - 250, popup.y)),
+            top: Math.max(bounds.top + 4, Math.min(innerHeight - (edge ? 370 : 250), popup.y)),
           }}
         >
           {popup.menu ? (
             <>
               {current ? (
                 <>
-                  {open && <button onClick={() => open(current.id)}>编辑节点</button>}
+                  {open && <button onClick={() => open(current.id)}>{tr('编辑节点')}</button>}
                   <button onClick={() => copy(ids)}>
                     <Copy />
-                    复制节点
+                    {tr('复制节点')}
                   </button>
                   <button onClick={() => del(ids)}>
                     <Trash />
-                    删除节点
+                    {tr('删除节点')}
                   </button>
                 </>
               ) : (
                 <button onClick={() => add(popup)}>
                   <Plus />
-                  添加节点
+                  {tr('添加节点')}
                 </button>
               )}
             </>
@@ -364,22 +419,38 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
             <>
               <div className="row summaryTitle">
                 <strong className="clip">{current.role || '未命名'}</strong>
-                <small>模拟 Worker</small>
+                <small>{tr(agents[current.agent ?? 'mock'] ?? '')}</small>
               </div>
               {record && (
                 <div>
-                  {status[record.run.nodes.find((n) => n.nodeId === current.id)!.status]}　
-                  {duration(attempt)}
+                  {tr(status[record.run.nodes.find((n) => n.nodeId === current.id)!.status] ?? '')}
+                  　{duration(attempt)}
                 </div>
               )}
               <p>{(outcome(attempt) ?? current.instructions) || '尚未填写指令'}</p>
-              <div className="clip">上游　{related(true)}</div>
-              <div className="clip">下游　{related(false)}</div>
-              {!record && <div>状态　待执行</div>}
+              <div className="clip">
+                {tr('上游')}　{related(true)}
+              </div>
+              <div className="clip">
+                {tr('下游')}　{related(false)}
+              </div>
+              {!record && <div>{tr('状态　待执行')}</div>}
             </>
           ) : edge ? (
             <>
-              {label(flow, edge.from)} → {label(flow, edge.to)}
+              <strong>
+                {label(flow, edge.from)} → {label(flow, edge.to)}
+              </strong>
+              <LinkSettings
+                edge={edge}
+                flow={flow}
+                readonly={!!record}
+                update={(next) =>
+                  edit((d) => {
+                    d.edges[popup!.edge!] = next;
+                  })
+                }
+              />
               {record ? (
                 <div className="transfer">
                   {transfers?.length
@@ -390,15 +461,93 @@ function Board({ flow, edit, open, onDelete, record }: Props) {
                           {t.text}
                         </pre>
                       ))
-                    : '尚未传递'}
+                    : edge.kind === 'sequence'
+                      ? tr('仅等待完成')
+                      : tr('尚未传递')}
                 </div>
               ) : (
-                <button onClick={() => del([])}>断开连接</button>
+                <button onClick={() => del([])}>{tr('断开连接')}</button>
               )}
             </>
           ) : null}
         </div>
       )}
     </div>
+  );
+}
+
+function LinkSettings({
+  edge,
+  flow,
+  readonly,
+  update,
+}: {
+  edge: Link;
+  flow: Pipeline;
+  readonly: boolean;
+  update: (link: Link) => void;
+}) {
+  const tr = useLabels();
+
+  const source = flow.nodes.find((n) => n.id === edge.from)!;
+  const target = flow.nodes.find((n) => n.id === edge.to)!;
+  const kind = edge.kind ?? 'data';
+  const fields = edge.fields ?? ['result'];
+  const choices = ['result', ...(source.outputs ?? []).map((f) => f.name)];
+  function switchKind(next: Interaction) {
+    update({
+      ...edge,
+      kind: next,
+      fields:
+        next === 'sequence'
+          ? []
+          : next === 'review' || !fields.length
+            ? [...new Set(['result', ...fields])]
+            : fields,
+    });
+  }
+  return (
+    <>
+      <div className="row edgeKinds">
+        {kinds.map((k) => (
+          <button
+            key={k}
+            aria-pressed={kind === k}
+            disabled={readonly || (!!target.accepts && !target.accepts.includes(k))}
+            onClick={() => switchKind(k)}
+          >
+            {tr(interactions[k] ?? '')}
+          </button>
+        ))}
+      </div>
+      {kind === 'sequence' ? (
+        <small>{tr('等待上游成功，不传递输出')}</small>
+      ) : (
+        <>
+          <small>{tr('传递字段')}</small>
+          {choices.map((k) => (
+            <label key={k} className="row">
+              <input
+                type="checkbox"
+                checked={fields.includes(k)}
+                disabled={
+                  readonly ||
+                  (kind === 'review' && k === 'result') ||
+                  (fields.length === 1 && fields.includes(k))
+                }
+                onChange={() =>
+                  update({
+                    ...edge,
+                    kind,
+                    fields: fields.includes(k) ? fields.filter((a) => a !== k) : [...fields, k],
+                  })
+                }
+              />
+              {k === 'result' ? tr('最终结果') : k}
+            </label>
+          ))}
+        </>
+      )}
+    </>
   );
 }

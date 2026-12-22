@@ -1,0 +1,105 @@
+.stage .composer {
+  height: auto;
+  min-height: 92px;
+}
+.composer .attachFile {
+  padding: 4px;
+  color: var(--ink);
+  margin-left: -4px;
+  border-radius: 50%;
+}
+.fileDrop {
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed var(--ink);
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  background: #fffffff2;
+  pointer-events: none;
+}
+.fileStrip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  max-height: 175px;
+  overflow: auto;
+  scrollbar-width: thin;
+  white-space: normal;
+}
+.composer .fileStrip {
+  flex-wrap: nowrap;
+  padding-bottom: 3px;
+}
+.fileChip {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: min(184px, 100%);
+  border: 1px solid #25272422;
+  background: #ffffffc9;
+  border-radius: 14px;
+  padding: 2px 4px;
+  gap: 2px;
+  color: var(--ink);
+}
+.fileChip button {
+  min-width: 0;
+  padding: 5px;
+  text-align: left;
+  gap: 8px;
+  color: inherit;
+}
+.fileChip button + button {
+  flex: none;
+}
+.fileChip button > span {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.fileChip b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.fileChip span span {
+  font-size: 11px;
+  color: var(--mid);
+}
+.fileChip img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+.filePreview {
+  width: min(780px, 90vw);
+  color: var(--ink);
+  white-space: normal;
+}
+.filePreview .row button {
+  min-width: 0;
+}
+.filePreview :is(img, video, audio) {
+  display: block;
+  margin: 16px auto;
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+}
+.filePreview p {
+  margin: 40px 0;
+  text-align: center;
+  color: var(--mid);
+}
+#taskInput .fileStrip {
+  margin: 12px 0 0;
+}
+.fileChip button:focus-visible {
+  outline-offset: -2px;
+}
+.composer input[type='file'][hidden] {
+  display: none;
+}
