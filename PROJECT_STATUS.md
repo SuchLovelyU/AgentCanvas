@@ -2,7 +2,7 @@
 
 **M2.1 至 M2.4 桌面模拟闭环已通过。** 在根目录执行 `pnpm dev`。正式应用使用 M1 和本机模拟 Worker，M0 真实接入仍是独立实验。
 
-本页基于 `codex/m2-desktop` 的 `051b298` 整理。接手前先用 `git status --short --branch` 和 `git log -3 --oneline` 检查后续改动。产品范围见[总纲](docs/product/AgentCanvas-PRD.md)，验收编号见[首版规格](docs/product/AgentCanvas-MVP.md)。
+M2 收尾加入了[节点交互与结构化输出](docs/product/node-configuration.md)、本地 Agent 配置、能力库、附件和多窗口编辑。接手前先用 `git status --short --branch` 和 `git log -3 --oneline` 检查后续改动。产品范围见[总纲](docs/product/AgentCanvas-PRD.md)，验收编号见[首版规格](docs/product/AgentCanvas-MVP.md)。
 
 ## 已有证据
 
@@ -31,7 +31,7 @@ pnpm build
 pnpm e2e
 ```
 
-在上述基线复查时，M0 类型检查和 12 项离线测试通过，M1 的 28 项与桌面端 5 项测试、类型检查、格式检查、构建和窗口测试通过。此次未重新调用模型。M0 真实接入结果来自已归档的实验。
+M2 收尾复查通过了引擎与桌面端共 42 项测试、类型检查、格式检查、构建和 Electron 窗口测试。M0 独立实验沿用此前记录。此次未重新调用模型。M0 真实接入结果来自已归档的实验。
 
 ## 阶段收尾
 

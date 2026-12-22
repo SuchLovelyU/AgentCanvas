@@ -2,6 +2,12 @@
 
 Windows 优先的可视化智能体流水线工作空间。M1 已实现独立的 TypeScript 调度内核，M0 已在单独实验中跑通本机 Codex 四节点评审。M2 桌面工程在 `apps/desktop`，仅使用本地模拟。
 
+## M2 桌面工作区
+
+在画布上编排节点，用[交互与结构化输出](docs/product/node-configuration.md)指定每条连线传递的字段。选择“原始输入”的节点直接接收用户输入。任务可以附带图片、视频和文档。
+
+从左下角“本地计算机”打开设置，检测本机 Agent、配置默认模型和连接，或在节点编辑窗口选择可用的 Skill 和 MCP。当前桌面运行使用模拟 Worker，配置真实 Agent 后仍可离线验证流程。
+
 ## 从这里开始
 
 先看[项目交接](PROJECT_STATUS.md)，了解已验证的范围、剩余问题和下一步任务。
@@ -36,10 +42,10 @@ pnpm dev
 画布支持双指滑动平移，捏合或 Ctrl 加滚轮缩放。普通滚轮默认平移，Shift 加滚轮横向平移。拖动左侧栏分界线调节宽度，双击恢复默认值。
 
 1. 单击节点查看概览。双击或选中按 Enter 编辑角色，Ctrl+S 保存。按住 Shift 拖出选框，Ctrl+D 复制，Delete 删除。拖动右侧端口连接下一节点的左侧端口，点击连线可断开。
-2. 输入任务，选择“模拟运行”。在左侧工作记录查看进度，双击汇总验收核对两份上游文本。点击父级返回模板。
+2. 输入任务，点击输入栏的提交按钮。在左侧工作记录查看进度，双击汇总验收核对两份上游文本。点击父级返回模板。
 3. 将“正常执行”切换为“技术评审首次失败”，再次运行并重试。通过文字复盘查找失败与重试事件。仅成功的记录提供回放。
 
-本机数据保存在 Electron 用户数据目录下的 `studio-v1.json` 和 `runs-v1`，均为明文。模拟 Worker 只生成测试文本。正式端尚未接入真实模型，历史记录重启后只读。
+工作区 `studio-v1.json`、运行记录 `runs-v1` 和附件 `attachments` 存放在 Electron 用户数据目录中，内容未加密。连接配置中的 API Key 使用系统加密保存。模拟 Worker 只生成测试文本。正式端尚未接入真实模型，历史记录重启后只读。
 
 ## 运行调度演示
 
@@ -61,6 +67,10 @@ pnpm demo
 使用 Python 3 运行 `python tools/build_ui.py` 合成单文件原型。安装 Markdown、beautifulsoup4 后运行 `python tools/build_reader.py` 更新阅读版。
 
 阶段结束时更新[项目交接](PROJECT_STATUS.md)。验收证据放在 `docs/validation`，技术选择和理由放在 `docs/decisions`。
+
+## 开源许可
+
+AgentCanvas 采用 [MIT 许可证](LICENSE)。第三方 Agent 图标保留[原始来源和许可声明](apps/desktop/src/renderer/assets/agents/README.md)。
 
 ## 版本管理
 

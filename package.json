@@ -1,6 +1,7 @@
 {
   "name": "agentcanvas",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "engines": {
